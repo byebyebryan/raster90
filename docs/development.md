@@ -109,9 +109,11 @@ rtk npm ci
 rtk npm run check
 ```
 
-`check` runs focused source/manifest tests, verifies the generated closure, and
-builds the ZAB with the pinned project-local Zeus CLI. Build output stays under
-ignored `dist/`. Use `rtk npm run generate` to regenerate from the canonical
+`check` runs source/manifest tests and mocked sensor and lifecycle tests,
+verifies the generated closure, and builds the ZAB with the pinned project-local
+Zeus CLI. The Node runtime tests also run in CI. Build output stays under
+ignored `dist/`. Copy any ZAB needed for retention into `outputs/` before
+rebuilding. Use `rtk npm run generate` to regenerate from the canonical
 matrices. For an authorized physical preview after those gates:
 
 ```sh

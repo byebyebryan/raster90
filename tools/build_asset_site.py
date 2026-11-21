@@ -34,6 +34,11 @@ def catalog(root: Path = ROOT) -> dict:
         "square": {"label": "Square", "role": "Source-only comparison cut", "glyphs": dict(fonts.PRIMARY_SQUARE_DIGITS) | {":": fonts.PRIMARY_SQUARE_COLON}},
         "legacy": {"label": "Legacy fine chamfer", "role": "Historical comparison cut", "glyphs": dict(fonts.PRIMARY_LEGACY_FINE_CHAMFER_DIGITS) | {":": fonts.PRIMARY_LEGACY_FINE_CHAMFER_COLON}},
     }
+    for cut, font in font_data.items():
+        font["advance_cells"] = (
+            dict(fonts.SECONDARY_ADVANCES) if cut == "compact"
+            else {character: len(rows[0]) for character, rows in font["glyphs"].items()}
+        )
     weather = []
     for phase, mapping in (("day", icons.WEATHER_DAY), ("night", icons.WEATHER_NIGHT)):
         for condition, rows in mapping.items():

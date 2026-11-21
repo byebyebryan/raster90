@@ -41,10 +41,10 @@ and [icons](icons/raster90/README.md).
 | Rows | Centered by formatted width | Existing fixed anchors |
 
 The owner reports reliable regular use on both platforms without notable issues.
-AOD was unused on both. The October centered-row checkpoint proves the current
-Wear OS interactive composition on emulators and the physical watch; animation
-playback, sustained physical AOD, stale weather, and battery impact remain
-separate evidence gaps. Amazfit animation is a known gap. See
+AOD was unused on both. The October centered-row checkpoint shows the Wear OS
+interactive composition on emulators and the physical watch. The physical
+still matches a non-rest weather frame. Playback timing, sustained physical
+AOD, stale weather, and battery impact remain open. The Amazfit port is static. See
 [Validation](docs/validation.md) for dates, exact limits, and the platform comparison.
 Sunrise/sunset display is [parked](docs/sunrise-sunset-spike.md).
 

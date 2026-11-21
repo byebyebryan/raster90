@@ -185,7 +185,7 @@
                     <Expression name="weather_error">[WEATHER.IS_ERROR]</Expression>
                   </Expressions>
                   <Compare expression="weather_error">
-                    <PartImage x="42" y="0" width="6" height="6" name="weather_stale_marker">
+                    <PartImage x="39" y="0" width="6" height="6" name="weather_stale_marker">
                       <Image resource="raster_weather_stale"/>
                     </PartImage>
                   </Compare>

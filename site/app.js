@@ -130,7 +130,7 @@
     byId("unsupported").textContent = missing.length ? `Outside this cut (skipped): ${missing.join(" ")}` : "";
     byId("font-role").textContent = font.role;
     const height = Object.values(font.glyphs)[0].length;
-    const widths = lines.map((line) => [...line].reduce((sum, character) => sum + (font.glyphs[character] ? font.glyphs[character][0].length + 1 : 0), 0));
+    const widths = lines.map((line) => [...line].reduce((sum, character) => sum + (font.advance_cells[character] ?? 0), 0));
     const canvas = byId("font-preview");
     canvas.width = Math.max(1, ...widths) * scale + 6 * scale;
     canvas.height = lines.length * (height + 2) * scale + 6 * scale;
@@ -143,7 +143,7 @@
         rows.forEach((row, rowIndex) => [...row].forEach((cell, column) => {
           if (cell === "1") context.fillRect(x + column * scale, y + rowIndex * scale, scale, scale);
         }));
-        x += (rows[0].length + 1) * scale;
+        x += font.advance_cells[character] * scale;
       });
     });
     byId("glyphs").replaceChildren();

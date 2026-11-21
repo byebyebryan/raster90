@@ -24,6 +24,7 @@ var timeWidget = null
 var dateWidgets = []
 var weatherIcon = null
 var stepText = null
+var stepUnavailableWidget = null
 var batteryIcon = null
 var timeSensor = null
 var stepSensor = null
@@ -83,6 +84,7 @@ var monthNames = [
   'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
   'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
 ]
+var DATE_UNAVAILABLE = '    --    '
 
 function image(path) {
   return 'images/' + path
@@ -116,13 +118,13 @@ function createImage(x, y, width, height, source, showLevel) {
 }
 
 function createDate() {
-  // SAT 15 AUG is the fixed-width preview/default.  Spaces are two source
-  // cells (6px); every other compact glyph has an 18px authored advance.
+  // The centered unavailable marker fits the same fixed-width date field.
+  // Spaces are two source cells (6px); all other compact glyphs advance 18px.
   // Positions are active-frame-local; adding (15,15) yields the native
   // preview coordinates 162, 180, 198, 216, 222, 240, 258, 264, 282, 300.
   var xPositions = [147, 165, 183, 201, 207, 225, 243, 249, 267, 285]
   var widths = [18, 18, 18, 6, 18, 18, 6, 18, 18, 18]
-  var initial = 'SAT 15 AUG'
+  var initial = DATE_UNAVAILABLE
   for (var i = 0; i < initial.length; i += 1) {
     dateWidgets.push(createImage(
       ORIGIN_X + xPositions[i],
@@ -136,28 +138,37 @@ function createDate() {
 }
 
 function weekdayIndex(value) {
-  if (typeof value !== 'number' || value !== value) return 6
+  if (typeof value !== 'number' || !isFinite(value) || Math.floor(value) !== value) return -1
   // The documented TIME sensor is Monday=1 through Sunday=7.  Accept a
   // Sunday=0 implementation as well so the date remains truthful across OS
   // revisions.
   if (value >= 1 && value <= 7) return value % 7
   if (value >= 0 && value <= 6) return value
-  return 6
+  return -1
 }
 
 function dateText() {
-  if (!timeSensor) return 'SAT 15 AUG'
-  var day = Number(timeSensor.getDate())
-  var month = Number(timeSensor.getMonth())
-  if (!isFinite(day) || day < 1 || day > 31 || !isFinite(month) || month < 1 || month > 12) {
-    return 'SAT 15 AUG'
+  if (!timeSensor) return null
+  try {
+    var day = timeSensor.getDate()
+    var month = timeSensor.getMonth()
+    var weekday = weekdayIndex(timeSensor.getDay())
+    if (typeof day !== 'number' || !isFinite(day) || Math.floor(day) !== day || day < 1 || day > 31 ||
+        typeof month !== 'number' || !isFinite(month) || Math.floor(month) !== month || month < 1 || month > 12 ||
+        weekday < 0) {
+      return null
+    }
+    var dayText = day < 10 ? '0' + day : '' + day
+    return weekdayNames[weekday] + ' ' + dayText + ' ' + monthNames[month - 1]
+  } catch (error) {
+    logger.warn('date refresh failed: ' + error)
+    return null
   }
-  var dayText = day < 10 ? '0' + day : '' + day
-  return weekdayNames[weekdayIndex(Number(timeSensor.getDay()))] + ' ' + dayText + ' ' + monthNames[month - 1]
 }
 
 function updateDate() {
   var value = dateText()
+  if (value === null) value = DATE_UNAVAILABLE
   for (var i = 0; i < dateWidgets.length && i < value.length; i += 1) {
     setSource(dateWidgets[i], textImage(value.charAt(i)))
   }
@@ -267,16 +278,24 @@ function createSteps() {
     w: 90,
     h: FINE_HEIGHT,
     font_array: digitAssets,
-    text: '00000',
+    text: '',
     h_space: 0,
     align_h: hmUI.align.LEFT,
     show_level: ONLY_NORMAL,
   })
+  stepUnavailableWidget = createImage(
+    ORIGIN_X + 207 + 27,
+    ORIGIN_Y + 291 + 13,
+    36,
+    FINE_HEIGHT,
+    image('text/double-minus.png'),
+    ONLY_NORMAL,
+  )
 }
 
 function formatSteps(value) {
-  var current = Number(value)
-  if (!isFinite(current) || current < 0) current = 0
+  if (typeof value !== 'number' || !isFinite(value) || value < 0) return null
+  var current = value
   current = Math.min(99999, Math.floor(current))
   var result = '' + current
   while (result.length < 5) result = '0' + result
@@ -284,17 +303,24 @@ function formatSteps(value) {
 }
 
 function updateSteps() {
-  var current = 0
+  var current = null
   try {
     if (stepSensor) current = stepSensor.getCurrent()
   } catch (error) {
     logger.warn('step refresh failed: ' + error)
   }
-  if (stepText) stepText.setProperty(hmUI.prop.TEXT, formatSteps(current))
+  var value = formatSteps(current)
+  if (value === null) {
+    if (stepText) stepText.setProperty(hmUI.prop.TEXT, '')
+    if (stepUnavailableWidget) stepUnavailableWidget.setProperty(hmUI.prop.VISIBLE, true)
+  } else {
+    if (stepUnavailableWidget) stepUnavailableWidget.setProperty(hmUI.prop.VISIBLE, false)
+    if (stepText) stepText.setProperty(hmUI.prop.TEXT, value)
+  }
 }
 
 function batteryBand(value) {
-  if (typeof value !== 'number' || value !== value) return 'white'
+  if (typeof value !== 'number' || !isFinite(value) || value < 0 || value > 100) return 'white'
   if (value > 50) return 'white'
   if (value > 25) return 'yellow'
   if (value > 10) return 'orange'
@@ -303,7 +329,11 @@ function batteryBand(value) {
 
 function updateBattery() {
   var current = null
-  if (batterySensor) current = Number(batterySensor.getCurrent())
+  try {
+    if (batterySensor) current = batterySensor.getCurrent()
+  } catch (error) {
+    logger.warn('battery refresh failed: ' + error)
+  }
   setSource(batteryIcon, image('utility/battery-' + batteryBand(current) + '.png'))
 }
 
@@ -326,6 +356,7 @@ function createBattery() {
     unit_sc: image('text/percent.png'),
     unit_tc: image('text/percent.png'),
     unit_en: image('text/percent.png'),
+    invalid_image: image('text/double-minus.png'),
     h_space: 0,
     align_h: hmUI.align.LEFT,
     show_level: ONLY_NORMAL,
@@ -396,6 +427,16 @@ function releaseSensors() {
   batteryChangeCallback = null
 }
 
+function releaseWidgets() {
+  timeWidget = null
+  dateWidgets = []
+  weatherIcon = null
+  stepText = null
+  stepUnavailableWidget = null
+  batteryIcon = null
+  resumeDelegate = null
+}
+
 function buildFace() {
   logger.info('build start')
   createTime()
@@ -426,9 +467,9 @@ WatchFace({
 
   onDestroy() {
     logger.info('onDestroy')
-    if (dateTimer) clearInterval(dateTimer)
+    if (dateTimer !== null) clearInterval(dateTimer)
     dateTimer = null
     releaseSensors()
-    resumeDelegate = null
+    releaseWidgets()
   },
 })

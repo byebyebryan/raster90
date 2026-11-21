@@ -45,6 +45,7 @@ from icons.raster90.family import (  # noqa: E402
     PALETTE,
     SELECTED_UTILITY_ICONS,
     STALE_MARKER,
+    STALE_MARKER_ORIGIN,
     UNAVAILABLE_WEATHER_ICON,
     WEATHER_CONDITIONS,
     WEATHER_DAY,
@@ -613,11 +614,12 @@ def render_state_sheet() -> PixelGrid:
             color_for=_weather_color,
         )
         if stale:
+            marker_x, marker_y = STALE_MARKER_ORIGIN
             _draw_matrix(
                 pixels,
                 STALE_MARKER,
-                x=card_x,
-                y=166,
+                x=card_x + marker_x * 12,
+                y=166 + marker_y * 12,
                 pitch=12,
                 lit=12,
                 color_for=_utility_color,

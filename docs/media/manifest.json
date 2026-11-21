@@ -9,7 +9,7 @@
       "kind": "physical",
       "mode": "interactive",
       "checkpoint": "docs/checkpoints/2026-10-07-centered-rows.md",
-      "claim": "Centered rows on the physical Watch 3 with live night-family weather. Still capture; motion and sustained AOD unproven.",
+      "claim": "Centered rows on the physical Watch 3. The live weather tile matches clear-night frame eight. Trigger, cadence, and return to rest require a recording.",
       "sha256": "6b27baf5c5f916af7853a81024d0f304d9b7b3eb58058d5a70983ddf4e966939",
       "width": 466,
       "height": 466

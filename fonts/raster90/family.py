@@ -54,6 +54,13 @@ SECONDARY_KEYS: Final[tuple[str, ...]] = (
     + tuple("abcdefghijklmnopqrstuvwxyz")
     + SECONDARY_PUNCTUATION
 )
+SECONDARY_GLYPH_CELLS: Final = 5
+SECONDARY_GLYPH_ADVANCE_CELLS: Final = SECONDARY_GLYPH_CELLS + 1
+SECONDARY_SPACE_ADVANCE_CELLS: Final = 2
+SECONDARY_ADVANCES: Final[Mapping[str, int]] = {
+    character: SECONDARY_SPACE_ADVANCE_CELLS if character == " " else SECONDARY_GLYPH_ADVANCE_CELLS
+    for character in SECONDARY_KEYS
+}
 
 # Runtime WFF expressions currently emit space, minus, percent, degree, all
 # decimal digits, and uppercase Latin (date names).  The complete design
@@ -872,7 +879,7 @@ def validate_font_family() -> None:
         _validate_matrix(
             f"secondary/{character!r}",
             rows,
-            2 if character == " " else 5,
+            SECONDARY_SPACE_ADVANCE_CELLS if character == " " else SECONDARY_GLYPH_CELLS,
             7,
         )
 

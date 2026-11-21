@@ -29,6 +29,21 @@ class Raster90ZeppAssetTests(unittest.TestCase):
         self.assertEqual(adapter.ZEPP_WEATHER_TO_FAMILY[25], "unknown")
         self.assertEqual(adapter.ZEPP_WEATHER_TO_FAMILY[28], "clear_night")
 
+    def test_picker_weather_matches_a_mapped_native_condition(self) -> None:
+        condition = adapter.PICKER_WEATHER_CONDITION
+        self.assertIn(condition, adapter.ZEPP_WEATHER_TO_FAMILY)
+        self.assertEqual(adapter.ZEPP_WEATHER_TO_FAMILY[condition], "clear_day")
+
+        preview = adapter._preview_pixels()
+        weather = adapter.decode_png(adapter.expected_assets()[f"weather/{condition:02d}.png"])[2]
+        origin_x, origin_y = adapter.ACTIVE_ORIGIN
+        weather_x = origin_x + 162
+        weather_y = origin_y + 45
+        for y, row in enumerate(weather):
+            for x, pixel in enumerate(row):
+                expected = pixel if pixel[3] else adapter.OPAQUE_BLACK
+                self.assertEqual(preview[weather_y + y][weather_x + x], expected, (x, y))
+
     def test_generated_closure_is_byte_exact(self) -> None:
         expected = adapter.expected_assets()
         self.assertEqual(len(expected), 119)
@@ -141,7 +156,12 @@ class Raster90ZeppAssetTests(unittest.TestCase):
     def test_runtime_date_widths_and_steps_preserve_fixed_width_text(self) -> None:
         runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")
         self.assertIn("var widths = [18, 18, 18, 6, 18, 18, 6, 18, 18, 18]", runtime)
-        self.assertIn("text: '00000'", runtime)
+        self.assertIn("var DATE_UNAVAILABLE = '    --    '", runtime)
+        self.assertIn("w: 90", runtime)
+        self.assertIn("stepUnavailableWidget = createImage(", runtime)
+        self.assertIn("image('text/double-minus.png')", runtime)
+        self.assertIn("stepText.setProperty(hmUI.prop.TEXT, '')", runtime)
+        self.assertIn("hmUI.prop.VISIBLE", runtime)
         self.assertIn("while (result.length < 5) result = '0' + result", runtime)
         self.assertIn("Math.min(99999, Math.floor(current))", runtime)
 

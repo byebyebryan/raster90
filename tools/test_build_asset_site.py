@@ -43,6 +43,18 @@ class AssetSiteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "drift"):
                 site.validate_build(output, expected)
 
+    def test_type_advances_match_native_layout(self):
+        cuts = site.catalog()["fonts"]
+        for name in ("clean", "square", "legacy"):
+            with self.subTest(cut=name):
+                advances = cuts[name]["advance_cells"]
+                self.assertEqual(sum(advances[character] for character in "10:08"), 114)
+                self.assertEqual(advances[":"], 10)
+        advances = cuts["compact"]["advance_cells"]
+        self.assertEqual(set(advances), set(fonts.SECONDARY_GLYPHS))
+        self.assertEqual(sum(advances[character] for character in "SAT 15 AUG"), 52)
+        self.assertEqual(advances[" "], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

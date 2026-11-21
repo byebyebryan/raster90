@@ -40,10 +40,11 @@ cleanly covers the neutral fallback beneath it.  The adapter maps indices to
 the nearest authored Raster 90 family: cloudy (0,4,26), rain (1,7,27), snow
 (2,8), clear day (3), light rain (5), light snow (6), heavy snow (9,16), heavy
 rain (10,18,19,21,24), windy (11,23), mist (14,17,22), sleet (12), fog (13),
-thunderstorm (15,20), unknown (25), and clear night (28).  The runtime only
-displays a condition when the sensor returns a valid 0–28 record; missing or
-malformed data stays on the neutral icon with `--`.  Stale-age semantics are
-intentionally outside this checkpoint.
+thunderstorm (15,20), unknown (25), and clear night (28). The runtime only
+displays a condition when the native binding returns a valid 0–28 record. The
+neutral icon and `--` invalid image are configured for missing or malformed
+native data, but that fallback behavior is not verified on a Balance device.
+Stale-age semantics are intentionally outside this checkpoint.
 
 The interactive face contains time, centered date, weather plus system-unit
 temperature, steps, and battery.  Data rows are normal-mode-only; AOD exposes
@@ -54,15 +55,23 @@ here.
 
 The face requests only `data:user.hd.step`, which allows the runtime to format
 the current step count as Raster 90's fixed five-digit value with leading
-zeroes.  Condition and temperature use Zepp's watch-face-native `WEATHER` and
+zeroes. If the date or step read is unavailable or invalid, its row shows a
+centered double-hyphen marker using the existing compact glyphs. A legitimate
+zero step count remains `00000`. Battery percentage remains natively bound,
+with the native invalid-value image set to a double-hyphen marker. An invalid
+or failed battery read leaves its icon neutral white. Date, step, and battery
+read failures are isolated. The date retries on its timer and on resume, while
+steps and battery retry on their callbacks and on resume. Condition and
+temperature use Zepp's watch-face-native `WEATHER` and
 `WEATHER_CURRENT` widget bindings; the deprecated Mini Program `Weather` class
 is not used, and the face neither polls weather nor starts geolocation.  Date
 refreshes on a bounded 60-second timer, while steps and battery use their v3
 `onChange` callbacks.  UI and sensor access use the `@zos/ui` and `@zos/sensor`
-modules rather than firmware-injected legacy globals.  A
-`WIDGET_DELEGATE.resume_call` refreshes all four data rows when the face appears
-or returns; teardown removes listeners and clears timers.  Debug mode is
-disabled for the test-drive build.  The lifecycle and build-stage log calls
+modules rather than firmware-injected legacy globals. A
+`WIDGET_DELEGATE.resume_call` refreshes the date, steps, and battery when the
+face appears or returns. Weather and temperature remain native bindings.
+Teardown removes listeners and clears timers and widget references. Debug mode
+is disabled for the test-drive build. Lifecycle and build-stage log calls
 remain available for a future debug build.
 
 ## Tooling boundary

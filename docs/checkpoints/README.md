@@ -7,6 +7,7 @@ for current status.
 
 | Date | Record |
 |---|---|
+| 2026-11-21 | [Review fixes and emulator validation](2026-11-21-review-fixes.md) |
 | 2026-10-07 | [Wear OS centered rows](2026-10-07-centered-rows.md) |
 | 2026-10-07 | [Native solar-provider spike, deferred](../sunrise-sunset-spike.md) |
 | 2026-08-29 | [Amazfit Balance interactive preview](2026-08-29-zepp-balance.md) |

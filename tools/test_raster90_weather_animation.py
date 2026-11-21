@@ -20,6 +20,27 @@ import generate_raster90_assets as generator  # noqa: E402
 
 
 class Raster90WeatherAnimationTests(unittest.TestCase):
+    def test_stale_overlay_preserves_the_drawable_field(self) -> None:
+        root = ET.parse(ROOT / "watchfaces/raster90/src/main/res/raw/watchface.xml")
+        marker = root.find(".//PartImage[@name='weather_stale_marker']")
+        self.assertIsNotNone(marker)
+        pitch = generator.ICON_PITCH
+        origin_x, origin_y = family.STALE_MARKER_ORIGIN
+        self.assertEqual(
+            tuple(int(marker.attrib[key]) for key in ("x", "y", "width", "height")),
+            (origin_x * pitch, origin_y * pitch,
+             len(family.STALE_MARKER[0]) * pitch, len(family.STALE_MARKER) * pitch),
+        )
+        for row_index, row in enumerate(family.STALE_MARKER):
+            for column_index, cell in enumerate(row):
+                if cell == "1":
+                    x, y = origin_x + column_index, origin_y + row_index
+                    self.assertTrue(0 <= x < family.DRAWABLE_CELLS)
+                    self.assertTrue(0 <= y < family.DRAWABLE_CELLS)
+                    for name, matrix in family.WEATHER_SPRITES.items():
+                        with self.subTest(sprite=name, cell=(x, y)):
+                            self.assertEqual(matrix[y][x], ".")
+
     def test_promoted_frames_are_complete_and_rest_on_static_art(self) -> None:
         animation.validate_weather_animation()
         self.assertEqual(animation.FRAME_COUNT, 8)

@@ -6,7 +6,7 @@
   "scripts": {
     "generate": "python3 -B ../../tools/generate_raster90_zepp_assets.py",
     "generate:check": "python3 -B ../../tools/generate_raster90_zepp_assets.py --check",
-    "test": "python3 -B tests/test_generate_raster90_zepp_assets.py",
+    "test": "node --test tests/runtime.behavior.test.js && python3 -B tests/test_generate_raster90_zepp_assets.py",
     "build": "npm run generate && zeus build --target \"Amazfit Balance\"",
     "build:check": "npm run generate:check && zeus build --target \"Amazfit Balance\"",
     "check": "npm test && npm run build:check"

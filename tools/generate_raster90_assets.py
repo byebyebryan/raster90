@@ -51,6 +51,9 @@ from fonts.raster90.family import (  # noqa: E402  (authoritative font source)
     PRIMARY_DIGIT_CELLS,
     PRIMARY_LINE_CELLS,
     RUNTIME_SECONDARY_GLYPHS,
+    SECONDARY_GLYPH_ADVANCE_CELLS,
+    SECONDARY_GLYPH_CELLS,
+    SECONDARY_SPACE_ADVANCE_CELLS,
 )
 from single_grid_study import (  # noqa: E402  (selected layout inputs)
     ROW_BANDS as STUDY_ROW_BANDS,
@@ -69,9 +72,9 @@ FINE_LIT = SINGLE_GRID_LIT
 # Ordinary fine glyph matrices use five source cells and receive one trailing
 # blank cell for their 18-unit advance.  The literal space is authored as two
 # blank source cells and intentionally keeps that 6-unit width.
-FINE_GLYPH_CELLS = 5
-FINE_ADVANCE_CELLS = 6
-FINE_SPACE_ADVANCE_CELLS = 2
+FINE_GLYPH_CELLS = SECONDARY_GLYPH_CELLS
+FINE_ADVANCE_CELLS = SECONDARY_GLYPH_ADVANCE_CELLS
+FINE_SPACE_ADVANCE_CELLS = SECONDARY_SPACE_ADVANCE_CELLS
 FINE_WIDTH = FINE_ADVANCE_CELLS * FINE_PITCH
 FINE_SPACE_WIDTH = FINE_SPACE_ADVANCE_CELLS * FINE_PITCH
 FINE_HEIGHT = 7 * FINE_PITCH

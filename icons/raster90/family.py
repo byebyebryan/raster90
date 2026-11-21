@@ -18,6 +18,8 @@ The public aliases intentionally keep the runtime/study boundary explicit:
     The neutral ``unknown`` sprite used with ``--`` when data is unavailable.
 ``STALE_MARKER``
     A two-cell monochrome marker overlaid by the weather data branch.
+``STALE_MARKER_ORIGIN``
+    Its top-right placement in source cells, clear of the registration gutter.
 
 Calendar art, 8x8/12x12 controls, and rejected step treatments remain under
 ``design/raster90/`` as historical evidence and are deliberately absent from
@@ -651,6 +653,7 @@ UNAVAILABLE_WEATHER_ICON: Final[Matrix] = WEATHER_SPRITES["unknown"]
 NEUTRAL_WEATHER_ICON = UNAVAILABLE_WEATHER_ICON
 UNAVAILABLE_ICON = UNAVAILABLE_WEATHER_ICON
 STALE_MARKER: Final[Matrix] = ("10", "01")
+STALE_MARKER_ORIGIN: Final[tuple[int, int]] = (13, 0)
 WEATHER_STALE = STALE_MARKER
 
 

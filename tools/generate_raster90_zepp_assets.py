@@ -119,6 +119,10 @@ ZEPP_WEATHER_TO_FAMILY: Mapping[int, str] = {
     28: "clear_night",     # Sunny Nighttime
 }
 
+# Keep the picker preview weather on the same native condition mapping used by
+# the Balance runtime asset surface. Condition 3 is the documented Sunny state.
+PICKER_WEATHER_CONDITION = 3
+
 
 def _png_chunk(kind: bytes, payload: bytes) -> bytes:
     checksum = binascii.crc32(kind + payload) & 0xFFFFFFFF
@@ -417,7 +421,7 @@ def _preview_pixels() -> PixelGrid:
     weather_y = origin_y + 45
     _draw_matrix(
         pixels,
-        WEATHER_DAY[14],
+        _family_matrix(ZEPP_WEATHER_TO_FAMILY[PICKER_WEATHER_CONDITION]),
         x=weather_x,
         y=weather_y,
         color_for=lambda symbol: PALETTE[symbol],

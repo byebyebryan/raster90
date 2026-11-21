@@ -38,6 +38,7 @@ from fonts.raster90.family import (  # noqa: E402
     PRIMARY_LINE_CELLS,
     PRIMARY_SQUARE_COLON,
     PRIMARY_SQUARE_DIGITS,
+    SECONDARY_ADVANCES,
     SECONDARY_GLYPHS,
     SECONDARY_KEYS,
 )
@@ -239,6 +240,7 @@ def _json_data() -> dict[str, object]:
         "secondary": {
             character: list(SECONDARY_GLYPHS[character]) for character in SECONDARY_KEYS
         },
+        "secondaryAdvances": dict(SECONDARY_ADVANCES),
         "runtimeSecondary": list(runtime_assets.FINE_GLYPHS),
     }
 
@@ -386,6 +388,9 @@ function previewLineMetrics(cut, scale) {{
 function previewRows(source, cut, character) {{
   return cut === 'primary' ? (character === ':' ? source.colon : source.digits[character]) : source[character];
 }}
+function previewAdvance(cut, character, rows) {{
+  return cut === 'primary' ? rows[0].length : FONT_DATA.secondaryAdvances[character];
+}}
 function drawPreview() {{
   const scale = Number(scaleInput.value);
   const cut = cutInput.value;
@@ -395,7 +400,7 @@ function drawPreview() {{
   const margin = 3 * scale;
   const widths = lines.map(line => [...line].reduce((sum, character) => {{
     const rows = previewRows(source, cut, character);
-    return rows ? sum + rows[0].length * scale + scale : sum;
+    return rows ? sum + previewAdvance(cut, character, rows) * scale : sum;
   }}, 0));
   canvas.width = Math.max(320, Math.max(...widths, 0) + margin * 2);
   canvas.height = Math.max(120, lines.length * metrics.lineHeight + margin * 2);
@@ -411,7 +416,7 @@ function drawPreview() {{
       rows.forEach((row, rowIndex) => [...row].forEach((cell, cellIndex) => {{
         if (cell === '1') context.fillRect(x + cellIndex * scale, y + rowIndex * scale, scale, scale);
       }}));
-      x += rows[0].length * scale + scale;
+      x += previewAdvance(cut, character, rows) * scale;
     }}
   }});
   scaleOutput.value = `${{scale}}×`;

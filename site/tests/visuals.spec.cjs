@@ -25,6 +25,46 @@ test("font cuts use their own glyphs and disclose unsupported input", async ({ p
   await expect(page.locator("#font-role")).toContainText("Source-only");
 });
 
+test("type preview and PNG export use native glyph advances", async ({ page }) => {
+  await page.goto("/#type");
+  await page.locator("#font-scale").selectOption("3");
+  for (const [cut, text, advances] of [
+    ["clean", "10:08", [26, 26, 10, 26, 26]],
+    ["compact", "SAT 15 AUG", [6, 6, 6, 2, 6, 6, 2, 6, 6, 6]],
+  ]) {
+    await page.locator("#font-cut").selectOption(cut);
+    await page.locator("#sample").fill(text);
+    const width = (advances.reduce((a, b) => a + b) + 6) * 3;
+    const matches = await page.locator("#font-preview").evaluate((canvas, { cut, text, advances, width }) => {
+      if (canvas.width !== width) return false;
+      const glyphs = JSON.parse(document.getElementById("catalog").textContent).fonts[cut].glyphs;
+      const actual = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      const expected = new Uint8Array(canvas.width * canvas.height);
+      let x = 9;
+      for (const [index, character] of [...text].entries()) {
+        glyphs[character].forEach((row, y) => {
+          [...row].forEach((cell, column) => {
+            if (cell !== "1") return;
+            for (let dy = 0; dy < 3; dy++) {
+              const start = (9 + y * 3 + dy) * canvas.width + x + column * 3;
+              expected.fill(255, start, start + 3);
+            }
+          });
+        });
+        x += advances[index] * 3;
+      }
+      return expected.every((alpha, index) => actual[index * 4 + 3] === alpha);
+    }, { cut, text, advances, width });
+    expect(matches).toBe(true);
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download sample PNG" }).click();
+    const file = await download;
+    const bytes = require("node:fs").readFileSync(await file.path());
+    expect(bytes.readUInt32BE(16)).toBe(width);
+  }
+});
+
 test("weather filtering, integer scaling and transparent PNG exports", async ({ page }) => {
   await page.goto("/#icons");
   await expect(page.locator("#weather-icons .asset-card")).toHaveCount(32);
@@ -167,7 +207,7 @@ test("runtime examples retain dates, limits and exact hashes", async ({ page }) 
   await page.goto("/#examples");
   await expect(page.locator(".capture-card")).toHaveCount(4);
   await expect(page.locator(".capture-card").first()).toContainText("2026-10-07");
-  await expect(page.locator(".capture-card").first()).toContainText("Still capture");
+  await expect(page.locator(".capture-card").first()).toContainText("matches clear-night frame eight");
   const images = page.locator(".capture-card img");
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();

@@ -24,13 +24,22 @@ as one group. Row heights and vertical positions remain unchanged.
   The unobscured `Awake` capture rendered live night-family weather at `13°C`,
   `WED 7 OCT`, `03218` steps, and `89%` battery with complete rows. Both the
   before and after window evidence identified `DeclarativeWatchFaceRuntime0`.
-- This proves current-tree physical interactive rendering. A still image does
-  not establish motion playback, and this checkpoint adds no sustained AOD,
-  stale-weather, physical low-battery, or battery-impact evidence. Wearer
-  acceptance of the centering change remains separate.
+- This establishes physical interactive rendering for the centered-row build.
+  Sustained AOD, stale weather, physical low battery, battery impact, and wearer
+  acceptance of the centering change remain open.
 
 The unretouched physical capture, identity, installed/rollback APKs, source diff,
 and provenance are retained under
 `outputs/raster90/captures/2026-10-07-centered-rows-physical/`. Emulator captures
 and the memory report are under
 `outputs/raster90/captures/2026-10-07-centered-rows-emulators/`.
+
+## Weather frame identification (2026-11-21)
+
+The unchanged [public copy](../media/raster90-interactive-watch3-centered-466.png)
+has a 48×48 weather tile at zero-based origin `(170, 53)`. The tile uniquely
+matches `raster_weather_anim_clear_night_07`, the eighth clear-night frame,
+among all 128 packaged animation frames. All 2,304 pixels match within one
+level per RGB channel. The first frame differs at 18 pixels, the two bright
+3×3 star cells. This identifies a physical non-rest frame in the October
+capture. Trigger timing, cadence, and return to rest still require a sequence.

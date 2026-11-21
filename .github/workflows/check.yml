@@ -32,6 +32,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - run: node --test tests/runtime.behavior.test.js
+        working-directory: watchfaces/raster90-zepp
       - run: npm ci
         working-directory: site
       - run: npx playwright install --with-deps chromium firefox webkit

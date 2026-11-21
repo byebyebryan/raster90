@@ -51,11 +51,9 @@ Its limitations are visible, but the result remains dependable and glanceable.
 
 The primary hardware target is the 466×466 OnePlus Watch 3. The current WFF
 canvas is also 466×466 so the primary target can be evaluated at 1:1 geometry.
-The current tree renders cleanly on the physical watch as well as the native
-emulator. The physical screenshot closes the renderer-geometry gap, while
-wearer judgment of the AMOLED panel, bezel, low brightness, and wrist distance
-remains required before treating every optical choice as an implementation
-invariant.
+The October centered-row checkpoint records clean rendering on the physical
+watch and native emulator. Optical acceptance of the AMOLED panel, bezel, low
+brightness, and wrist distance remains open.
 
 The packaged runtime places a centered 450×450 fictional framebuffer at `(8,
 8)` and treats it as one 150×150 source-pixel display:
@@ -438,7 +436,7 @@ Current weather has explicit states:
 
 - available and fresh: show the condition icon and temperature;
 - available but refresh failed: retain the last value with a small monochrome
-  stale marker integrated into the weather-sprite region;
+  stale marker at source-cell origin `(13, 0)` within the weather tile;
 - unavailable: show the neutral icon plus `--` on one line without moving the
   row or time; and
 - unknown condition: show a neutral, truthful icon rather than guessing.
@@ -535,9 +533,8 @@ The selected design is implemented on Wear OS; the Amazfit adapter is static
 and keeps its existing fixed row anchors. Current platform differences and
 validation limits belong in [Validation](validation.md).
 
-- Weather motion is implemented in WFF. Exact playback timing and return to
-  rest still lack retained device-motion evidence; a still capture does not
-  close that gate.
+- The October physical capture matches the eighth clear-night weather frame.
+  Playback timing and return to rest still require a sequence.
 - Sunrise/sunset display is [deferred](sunrise-sunset-spike.md) by owner
   decision after the native-provider spike.
 - Rare color events and further optical changes are ideas, not scheduled work.
