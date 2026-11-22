@@ -10,8 +10,9 @@ The public aliases intentionally keep the runtime/study boundary explicit:
 ``SELECTED_UTILITY_ICONS``
     The only persistent utility tiles currently packaged (steps and battery).
 ``BATTERY_COLOR_BANDS``
-    Mutually-exclusive lower-exclusive/upper-inclusive ranges and RGBA tints
-    for the existing battery resource; the final row is the low range.
+    Wear OS ranges and RGBA tints for the existing battery resource.
+``ZEPP_BATTERY_COLOR_BANDS``
+    The independent Balance adapter's four battery states.
 ``WEATHER_DAY`` / ``WEATHER_NIGHT``
     Complete condition-ID mappings for the 16 WFF weather values.
 ``UNAVAILABLE_WEATHER_ICON``
@@ -62,11 +63,17 @@ WEATHER_PALETTE = PALETTE
 # source domain.  Keeping these bounds and RGBA values here lets XML checks
 # and deterministic presentation derive their expectations from one source.
 BatteryColorBand = tuple[str, int | None, int | None, RGBA]
+_BATTERY_RED: Final[RGBA] = (255, 48, 48, 255)  # #FF3030 red
 BATTERY_COLOR_BANDS: Final[tuple[BatteryColorBand, ...]] = (
+    ("white", 25, None, PALETTE["W"]),
+    ("yellow", 10, 25, PALETTE["Y"]),
+    ("red", None, 10, _BATTERY_RED),
+)
+ZEPP_BATTERY_COLOR_BANDS: Final[tuple[BatteryColorBand, ...]] = (
     ("white", 50, None, PALETTE["W"]),
     ("yellow", 25, 50, PALETTE["Y"]),
     ("orange", 10, 25, (255, 133, 0, 255)),    # #FF8500 orange
-    ("red", None, 10, (255, 48, 48, 255)),     # #FF3030 red
+    ("red", None, 10, _BATTERY_RED),
 )
 
 # WFF weather condition IDs, in the order consumed by the declarative data
@@ -759,9 +766,8 @@ def validate_icon_family() -> None:
     }:
         raise ValueError("indexed weather palette drifted")
     if BATTERY_COLOR_BANDS != (
-        ("white", 50, None, PALETTE["W"]),
-        ("yellow", 25, 50, PALETTE["Y"]),
-        ("orange", 10, 25, (255, 133, 0, 255)),
+        ("white", 25, None, PALETTE["W"]),
+        ("yellow", 10, 25, PALETTE["Y"]),
         ("red", None, 10, (255, 48, 48, 255)),
     ):
         raise ValueError("battery color-state contract drifted")

@@ -38,9 +38,9 @@ Android resources or a replacement for the historical design studies.
   two rain strokes with two flakes, with its upper-left rain stroke raised one
   cell and pulled two cells left. IDs 11–13 resolve to distinct `light_snow`,
   `light_rain`, and `mist` sprites rather than aliases of the normal families.
-- Weather is the only persistent indexed-color plane. Utility resources remain
-  monochrome: steps stay white, while the battery icon receives the canonical
-  coarse state tint (`>50%` white, `>25%` yellow, `>10%` orange, `0–10%` red).
+- Weather is the only persistent indexed-color plane. Steps stay white. The
+  Wear OS battery icon is white above 25%, yellow at 11–25%, and red at
+  0–10%. The Balance port has its own four-band policy.
   Stale is a monochrome marker; unavailable weather is the neutral icon plus
   the truthful `--` value in the WFF branch.
 - Fresh recognized weather alone receives one two-second, 4-fps `ON_VISIBLE`
@@ -57,7 +57,8 @@ the packaged resource surface.
 ## Stable API and regeneration
 
 Static runtime and study code should import the stable aliases from `family.py`:
-`PALETTE`, `BATTERY_COLOR_BANDS`, `SELECTED_UTILITY_ICONS`,
+`PALETTE`, `BATTERY_COLOR_BANDS` (Wear OS), `ZEPP_BATTERY_COLOR_BANDS` (Balance),
+`SELECTED_UTILITY_ICONS`,
 `APPROVED_STEP_ICON`, `BATTERY_ICON`, `WEATHER_DAY`, `WEATHER_NIGHT`,
 `UNAVAILABLE_WEATHER_ICON`, and `STALE_MARKER`. The runtime asset generator
 imports these mappings directly;

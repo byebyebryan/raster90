@@ -60,3 +60,23 @@ values. Physical-watch acceptance remains open.
 
 The captures, provenance, and prior debug APK are retained under
 `outputs/raster90/captures/2026-11-21-compact-text-grid/`.
+
+## Wear OS battery tint follow-up
+
+The Wear OS battery icon stays white above 25%, turns yellow at 11–25%, and
+turns red at 0–10%. The percentage remains white. The Balance generator
+verified the existing 119-PNG asset closure byte for byte.
+
+The updated debug APK passed assembly, lint, WFF v2 validation, and the
+memory gate. The installed bytes on `wear5-opw3` (API 34, 466×466) matched
+SHA-256 `3178528cfd790a7f0f0754eea2da36bb93eb9ae7a62919c883caf6720e251c32`.
+In the unobscured Awake captures, the icon was white at 50% and 26%, yellow
+at 25% and 11%, and red at 10%. Percentage text stayed white in all five
+cases. The 10% capture followed dismissal of the system Battery Saver
+notification.
+
+The controlled emulator captures, provenance, and previous debug APK are
+retained under `outputs/raster90/captures/2026-11-21-wear-battery-bands/`.
+The [25% emulator capture](../media/raster90-interactive-wear5-opw3-battery25-466.png)
+is published byte for byte with its hash in the [media manifest](../media/manifest.json).
+Physical battery behavior remains open.

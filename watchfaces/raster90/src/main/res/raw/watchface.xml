@@ -553,16 +553,13 @@
         <Group x="171" y="357" width="126" height="48" name="battery_region">
           <Transform target="x" value="198 - 9 * (1 + textLength(numberFormat(&quot;#&quot;, clamp([BATTERY_PERCENT], 0, 100))))"/>
           <!--
-            Mutually-exclusive range branches keep the percentage white while
-            tinting only this one existing battery resource.  The final
-            Default is the 0..10% red state, so the exact boundaries are 50
-            yellow, 25 orange, and 10 red.
+            Tint only the icon. White above 25%, yellow from 11% through
+            25%, and red at 10% or below. Keep the percentage white.
           -->
           <Condition>
             <Expressions>
-              <Expression name="battery_white">[BATTERY_PERCENT] &gt; 50</Expression>
-              <Expression name="battery_yellow">[BATTERY_PERCENT] &gt; 25 &amp;&amp; [BATTERY_PERCENT] &lt;= 50</Expression>
-              <Expression name="battery_orange">[BATTERY_PERCENT] &gt; 10 &amp;&amp; [BATTERY_PERCENT] &lt;= 25</Expression>
+              <Expression name="battery_white">[BATTERY_PERCENT] &gt; 25</Expression>
+              <Expression name="battery_yellow">[BATTERY_PERCENT] &gt; 10 &amp;&amp; [BATTERY_PERCENT] &lt;= 25</Expression>
             </Expressions>
             <Compare expression="battery_white">
               <PartImage x="0" y="0" width="48" height="48" name="battery_icon" tintColor="#ffffffff">
@@ -571,11 +568,6 @@
             </Compare>
             <Compare expression="battery_yellow">
               <PartImage x="0" y="0" width="48" height="48" name="battery_icon" tintColor="#ffffd800">
-                <Image resource="raster_icon_battery"/>
-              </PartImage>
-            </Compare>
-            <Compare expression="battery_orange">
-              <PartImage x="0" y="0" width="48" height="48" name="battery_icon" tintColor="#ffff8500">
                 <Image resource="raster_icon_battery"/>
               </PartImage>
             </Compare>

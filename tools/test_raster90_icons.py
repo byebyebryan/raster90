@@ -95,9 +95,8 @@ class Raster90IconFamilyTests(unittest.TestCase):
 
     def test_battery_color_contract_and_declarative_xml_branches(self) -> None:
         expected_bands = (
-            ("white", 50, None, (255, 255, 255, 255)),
-            ("yellow", 25, 50, (255, 216, 0, 255)),
-            ("orange", 10, 25, (255, 133, 0, 255)),
+            ("white", 25, None, (255, 255, 255, 255)),
+            ("yellow", 10, 25, (255, 216, 0, 255)),
             ("red", None, 10, (255, 48, 48, 255)),
         )
         self.assertEqual(family.BATTERY_COLOR_BANDS, expected_bands)
@@ -106,7 +105,7 @@ class Raster90IconFamilyTests(unittest.TestCase):
                 (minimum, maximum)
                 for _name, minimum, maximum, _color in family.BATTERY_COLOR_BANDS
             ],
-            [(50, None), (25, 50), (10, 25), (None, 10)],
+            [(25, None), (10, 25), (None, 10)],
         )
 
         def state_for(percent: int) -> str:
@@ -126,10 +125,10 @@ class Raster90IconFamilyTests(unittest.TestCase):
             {
                 100: "white",
                 51: "white",
-                50: "yellow",
-                26: "yellow",
-                25: "orange",
-                11: "orange",
+                50: "white",
+                26: "white",
+                25: "yellow",
+                11: "yellow",
                 10: "red",
                 0: "red",
             },
@@ -148,9 +147,8 @@ class Raster90IconFamilyTests(unittest.TestCase):
         self.assertEqual(
             expressions,
             {
-                "battery_white": "[BATTERY_PERCENT] > 50",
-                "battery_yellow": "[BATTERY_PERCENT] > 25 && [BATTERY_PERCENT] <= 50",
-                "battery_orange": "[BATTERY_PERCENT] > 10 && [BATTERY_PERCENT] <= 25",
+                "battery_white": "[BATTERY_PERCENT] > 25",
+                "battery_yellow": "[BATTERY_PERCENT] > 10 && [BATTERY_PERCENT] <= 25",
             },
         )
 
@@ -159,10 +157,10 @@ class Raster90IconFamilyTests(unittest.TestCase):
             return f"#{alpha:02x}{red:02x}{green:02x}{blue:02x}"
 
         compares = condition.findall("Compare")
-        self.assertEqual(len(compares), 3)
+        self.assertEqual(len(compares), len(expected_bands) - 1)
         expected_geometry = {"x": "0", "y": "0", "width": "48", "height": "48"}
         for compare, (state_name, _minimum, _maximum, color) in zip(
-            compares, family.BATTERY_COLOR_BANDS[:3]
+            compares, expected_bands[:-1]
         ):
             self.assertEqual(compare.attrib["expression"], f"battery_{state_name}")
             image = compare.find("PartImage")

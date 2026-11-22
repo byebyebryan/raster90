@@ -8,6 +8,7 @@ asset site and repository checker.
 | File | Record | Supported claim |
 |---|---|---|
 | `raster90-interactive-watch3-centered-466.png` | [2026-10-07 physical](../checkpoints/2026-10-07-centered-rows.md) | Centered-row interactive composition with live weather matching clear-night frame eight. |
+| `raster90-interactive-wear5-opw3-battery25-466.png` | [2026-11-21 emulator](../checkpoints/2026-11-21-review-fixes.md#wear-os-battery-tint-follow-up) | Grid-aligned compact text and a yellow battery icon at a controlled 25%, with unavailable weather. |
 | `raster90-interactive-wear5-opw3-466.png` | [2026-08-21 emulator](../checkpoints/2026-08-21-simulated-weather.md) | Earlier tree; simulated-location provider weather |
 | `raster90-ambient-wear5-opw3-466.png` | [2026-08-21 emulator](../checkpoints/2026-08-21-simulated-weather.md) | Earlier tree in confirmed time-only Dozing |
 | `raster90-interactive-amazfit-balance-480.png` | [2026-08-29 owner screenshot](../checkpoints/2026-08-29-zepp-balance.md) | Static Amazfit interactive appearance before debug metadata changed |

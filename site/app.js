@@ -174,7 +174,10 @@
   const battery = data.utility.find((item) => item.id === "battery");
   data.battery_bands.forEach((band) => {
     const figure = node("figure"); const canvas = node("canvas"); paint(canvas, battery.rows, 3, false, band.rgba);
-    const range = band.minimum_exclusive === null ? `0–${band.maximum_inclusive}%` : band.maximum_inclusive === null ? `>${band.minimum_exclusive}%` : `>${band.minimum_exclusive}–${band.maximum_inclusive}%`;
+    const firstPercent = band.minimum_exclusive === null ? 0 : band.minimum_exclusive + 1;
+    const range = band.maximum_inclusive === null
+      ? `>${band.minimum_exclusive}%`
+      : `${firstPercent}–${band.maximum_inclusive}%`;
     figure.append(canvas, node("figcaption", `${band.name} · ${range}`)); byId("battery-bands").append(figure);
   });
 

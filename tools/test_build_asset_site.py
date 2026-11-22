@@ -16,7 +16,7 @@ class AssetSiteTests(unittest.TestCase):
         self.assertEqual(catalog["fonts"]["legacy"]["glyphs"][":"], fonts.PRIMARY_LEGACY_FINE_CHAMFER_COLON)
         self.assertEqual(catalog["motion"]["families"], dict(animation.WEATHER_ANIMATION_FRAMES))
         self.assertEqual(len(catalog["weather"]), 32)
-        self.assertEqual(len(catalog["captures"]), 4)
+        self.assertEqual(len(catalog["captures"]), 5)
         self.assertTrue(all("source" not in capture for capture in catalog["captures"]))
         for item in catalog["weather"]:
             if item["condition"] != 0:

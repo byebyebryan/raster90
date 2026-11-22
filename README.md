@@ -40,11 +40,12 @@ and [icons](icons/raster90/README.md).
 | Weather | Unit setting/conversion, truthful stale/unavailable branches, one-shot motion | Native units, unavailable fallback; no stale-age or animation |
 | Rows | Centered by formatted width | Existing fixed anchors |
 
-The owner reports reliable regular use on both platforms without notable issues.
-AOD was unused on both. The October centered-row checkpoint shows the Wear OS
-interactive composition on emulators and the physical watch. The physical
-still matches a non-rest weather frame. Playback timing, sustained physical
-AOD, stale weather, and battery impact remain open. The Amazfit port is static. See
+The owner reports reliable regular use on both platforms and did not use AOD.
+The [November Wear OS emulator capture](docs/media/raster90-interactive-wear5-opw3-battery25-466.png)
+shows the grid-aligned compact text and the yellow battery icon at a controlled
+25%. The October physical Watch 3 capture shows the earlier centered-row
+composition and matches a non-rest weather frame. Physical playback timing,
+sustained AOD, stale weather, and battery impact remain open. See
 [Validation](docs/validation.md) for dates, exact limits, and the platform comparison.
 Sunrise/sunset display is [parked](docs/sunrise-sunset-spike.md).
 

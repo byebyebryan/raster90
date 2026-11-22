@@ -15,6 +15,19 @@
       "height": 466
     },
     {
+      "file": "raster90-interactive-wear5-opw3-battery25-466.png",
+      "source": "outputs/raster90/captures/2026-11-21-wear-battery-bands/battery-25.png",
+      "date": "2026-11-21",
+      "target": "wear5-opw3 emulator",
+      "kind": "emulator, controlled battery",
+      "mode": "interactive",
+      "checkpoint": "docs/checkpoints/2026-11-21-review-fixes.md",
+      "claim": "Grid-aligned compact text and a yellow battery icon at 25% on the emulator. Weather was unavailable.",
+      "sha256": "6206521aa39aa2fdaf4ada7e19e4a48349f039c422c11fffd67a501dd8b83cd2",
+      "width": 466,
+      "height": 466
+    },
+    {
       "file": "raster90-interactive-wear5-opw3-466.png",
       "source": "outputs/raster90/captures/current-head-simulated-weather/interactive-wear5-opw3-simulated-sf-466.png",
       "date": "2026-08-21",

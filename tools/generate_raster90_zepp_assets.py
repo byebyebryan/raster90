@@ -36,7 +36,6 @@ from fonts.raster90.family import (  # noqa: E402  (path is intentionally set ab
     RUNTIME_SECONDARY_GLYPHS,
 )
 from icons.raster90.family import (  # noqa: E402  (canonical icon source)
-    BATTERY_COLOR_BANDS,
     LAST_DRAWABLE_CELL,
     MATRIX_CELLS,
     PALETTE,
@@ -44,6 +43,7 @@ from icons.raster90.family import (  # noqa: E402  (canonical icon source)
     WEATHER_DAY,
     WEATHER_DAY_RESOLUTION,
     WEATHER_NIGHT,
+    ZEPP_BATTERY_COLOR_BANDS,
 )
 
 
@@ -500,7 +500,7 @@ def expected_assets() -> dict[str, bytes]:
 
     assets["utility/steps.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["steps"]))
     assets["utility/battery.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["battery"]))
-    for band_name, _minimum, _maximum, color in BATTERY_COLOR_BANDS:
+    for band_name, _minimum, _maximum, color in ZEPP_BATTERY_COLOR_BANDS:
         assets[f"utility/battery-{band_name}.png"] = encode_png(
             _utility_pixels(SELECTED_UTILITY_ICONS["battery"], color)
         )

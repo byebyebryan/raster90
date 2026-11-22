@@ -5,7 +5,7 @@ Public site: <https://dev.byebyebryan.com/raster90/>.
 The static guide presents design, typography, icons, source-cell motion, and
 dated runtime examples. `tools/build_asset_site.py` reads the canonical font,
 icon, and animation modules and verifies `docs/media/manifest.json`. It emits
-only a curated 13-file site under ignored `outputs/raster90/site/`.
+only a curated 14-file site under ignored `outputs/raster90/site/`.
 Python builds the site; Node dependencies are browser-test tooling.
 
 ## Local build and inspection

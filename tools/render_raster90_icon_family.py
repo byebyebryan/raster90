@@ -724,7 +724,7 @@ def _html_document(images: Mapping[str, bytes]) -> bytes:
         for name, minimum, maximum, color in BATTERY_COLOR_BANDS
     )
     sections = [
-        (UTILITY_SHEET_NAME, "Selected utility icons", "steps and battery are the only persistent utility tiles; battery shows all four icon tint states."),
+        (UTILITY_SHEET_NAME, "Selected utility icons", "Steps and battery are the persistent utility tiles. The sheet shows all three Wear OS battery tints."),
         (WEATHER_SHEET_NAME, "Complete weather resolution", "Every WFF condition ID has a day and night mapping."),
         (ANIMATION_PREVIEW_NAME, "Weather animation preview", "All promoted families loop together for inspection only: eight phases at 4 fps followed by a one-second resting gap. Runtime playback remains one-shot."),
         (ANIMATION_SHEET_NAME, "Promoted weather animation", "Every fresh recognized weather family gets one eight-phase, four-fps on-visible gesture and returns to its static first frame."),

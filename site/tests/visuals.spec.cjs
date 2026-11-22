@@ -94,6 +94,15 @@ test("weather filtering, integer scaling and transparent PNG exports", async ({ 
   }, bytes.toString("base64"))).toBe(true);
 });
 
+test("battery legend shows the Wear OS charge bands", async ({ page }) => {
+  await page.goto("/#icons");
+  await expect(page.locator("#battery-bands figcaption")).toHaveText([
+    "white · >25%",
+    "yellow · 11–25%",
+    "red · 0–10%",
+  ]);
+});
+
 async function controlledClock(page) {
   await page.clock.install({ time: new Date("2026-10-07T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-10-07T12:00:01Z"));
@@ -205,10 +214,16 @@ test("the animated hero changes pixels and can be paused", async ({ page }) => {
 
 test("runtime examples retain dates, limits and exact hashes", async ({ page }) => {
   await page.goto("/#examples");
-  await expect(page.locator(".capture-card")).toHaveCount(4);
-  await expect(page.locator(".capture-card").first()).toContainText("2026-10-07");
-  await expect(page.locator(".capture-card").first()).toContainText("matches clear-night frame eight");
-  const images = page.locator(".capture-card img");
+  const cards = page.locator(".capture-card");
+  await expect(cards).toHaveCount(5);
+  await expect(cards.first()).toContainText("2026-10-07");
+  await expect(cards.first()).toContainText("matches clear-night frame eight");
+  const battery = cards.filter({ hasText: "yellow battery icon at 25%" });
+  await expect(battery).toContainText("2026-11-21");
+  await expect(battery).toContainText("emulator, controlled battery");
+  await expect(battery).toContainText("Weather was unavailable");
+  await expect(battery.locator("code")).toHaveText("6206521aa39aa2fdaf4ada7e19e4a48349f039c422c11fffd67a501dd8b83cd2");
+  const images = cards.locator("img");
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveJSProperty("complete", true);

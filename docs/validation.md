@@ -17,7 +17,7 @@ evidence, separate from the dated package/capture records below.
 | Weather availability | Fresh, stale, unavailable, unknown branches | Independent native icon and temperature bindings with configured neutral and `--` fallbacks. No stale-age semantics. |
 | Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Static; missing animation is a known gap |
 | Steps | Formatted five/six-digit boundary handling | Fixed five-digit value on a valid read, `--` on failure |
-| Battery | White/yellow/orange/red icon tints; percentage stays white | Same four tint bands, with a white icon if the JavaScript sensor read fails |
+| Battery | White icon above 25%, yellow at 11–25%, red at 0–10%. White percentage. | Original white/yellow/orange/red bands, with a white icon if the JavaScript sensor read fails. |
 | Ambient/AOD | Monochrome time only | Time-only AOD layout implemented |
 | Packaging | Resource-only WFF v2; no application logic or required companion | Independent Zepp OS v3 package; native UI/sensor bindings |
 
@@ -30,6 +30,7 @@ and additional complications are not scheduled.
 
 | Record | What it establishes | Limits |
 |---|---|---|
+| [2026-11-21 Wear OS battery tints](checkpoints/2026-11-21-review-fixes.md#wear-os-battery-tint-follow-up) | The 466×466 emulator rendered white at 50% and 26%, yellow at 25% and 11%, and red at 10%. The percentage stayed white. | Battery capacity was emulator-controlled. |
 | [2026-11-21 compact text registration](checkpoints/2026-11-21-review-fixes.md#compact-text-registration-follow-up) | The native preview and 466×466 emulator render place compact text on the shared 3×3 grid. The 454×454 reference renders the complete composition. | Interactive emulator captures with unavailable weather. |
 | [2026-11-21 review fixes](checkpoints/2026-11-21-review-fixes.md) | Wear OS interactive rendering on both emulator targets and time-only Dozing on the native emulator. A synthetic fixture verifies marker placement and fresh-weather playback. Balance sensor and lifecycle behavior exercised with mocks. | The weather fixture supplies synthetic inputs. The updated Balance package needs native capture and lifecycle validation. |
 | [2026-10-07 centered rows](checkpoints/2026-10-07-centered-rows.md) | Centered-row build rendered on both Wear emulators and the physical Watch 3. The physical capture matches clear-night frame eight. Emulator captures show `100%` and red `9%` battery rows. | Trigger, cadence, and return to rest require a recording. The checkpoint predates the stale-marker placement correction. |
