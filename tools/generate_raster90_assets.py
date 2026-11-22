@@ -78,9 +78,9 @@ FINE_SPACE_ADVANCE_CELLS = SECONDARY_SPACE_ADVANCE_CELLS
 FINE_WIDTH = FINE_ADVANCE_CELLS * FINE_PITCH
 FINE_SPACE_WIDTH = FINE_SPACE_ADVANCE_CELLS * FINE_PITCH
 FINE_HEIGHT = 7 * FINE_PITCH
-# WFF places each available compact value at this local offset within its
-# 48-unit information band. The preview uses the same physical coordinate.
-COMPACT_ROW_TEXT_Y = 13
+# Center the seven-cell text line in the 15-cell drawable field. Keep its
+# first cell on the common grid and use the same offset in WFF and previews.
+COMPACT_ROW_TEXT_Y = 4 * FINE_PITCH
 
 TIME_PITCH = SINGLE_GRID_PITCH
 TIME_LIT = SINGLE_GRID_LIT

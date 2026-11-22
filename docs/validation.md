@@ -30,6 +30,7 @@ and additional complications are not scheduled.
 
 | Record | What it establishes | Limits |
 |---|---|---|
+| [2026-11-21 compact text registration](checkpoints/2026-11-21-review-fixes.md#compact-text-registration-follow-up) | The native preview and 466×466 emulator render place compact text on the shared 3×3 grid. The 454×454 reference renders the complete composition. | Interactive emulator captures with unavailable weather. |
 | [2026-11-21 review fixes](checkpoints/2026-11-21-review-fixes.md) | Wear OS interactive rendering on both emulator targets and time-only Dozing on the native emulator. A synthetic fixture verifies marker placement and fresh-weather playback. Balance sensor and lifecycle behavior exercised with mocks. | The weather fixture supplies synthetic inputs. The updated Balance package needs native capture and lifecycle validation. |
 | [2026-10-07 centered rows](checkpoints/2026-10-07-centered-rows.md) | Centered-row build rendered on both Wear emulators and the physical Watch 3. The physical capture matches clear-night frame eight. Emulator captures show `100%` and red `9%` battery rows. | Trigger, cadence, and return to rest require a recording. The checkpoint predates the stale-marker placement correction. |
 | [2026-08-29 Amazfit](checkpoints/2026-08-29-zepp-balance.md) | Owner-provided native 480×480 interactive appearance with live weather, date/time, steps, battery | Captured debug-enabled package predates the metadata-only debug-disabled rebuild; no AOD or simulator matrix |

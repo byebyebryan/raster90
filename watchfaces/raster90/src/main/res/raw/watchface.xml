@@ -170,7 +170,7 @@
                     </PartText>
                   </Default>
                 </Condition>
-                <PartText x="54" y="13" width="108" height="21" name="weather_temperature">
+                <PartText x="54" y="12" width="108" height="21" name="weather_temperature">
                   <Text align="START">
                     <BitmapFont family="raster_fine" size="21" color="#ffffffff">
                       <Template><![CDATA[%d°%s]]>
@@ -488,7 +488,7 @@
                 <PartImage x="0" y="0" width="48" height="48" name="weather_unknown_icon">
                   <Image resource="raster_weather_day_00"/>
                 </PartImage>
-                <PartText x="54" y="13" width="36" height="21" name="weather_unavailable_value">
+                <PartText x="54" y="12" width="36" height="21" name="weather_unavailable_value">
                   <Text align="START">
                     <BitmapFont family="raster_fine" size="21" color="#ffffffff">--</BitmapFont>
                   </Text>
@@ -500,7 +500,7 @@
 
         <!-- 111..159 active-frame band: centered one-line date text. -->
         <Group x="147" y="111" width="156" height="48" name="date_region">
-          <PartText x="0" y="13" width="156" height="21" name="date_value">
+          <PartText x="0" y="12" width="156" height="21" name="date_value">
             <Localization calendar="GREGORIAN" timeZone="SYNC_TO_DEVICE"/>
             <Text align="CENTER">
               <BitmapFont family="raster_fine" size="21" color="#ffffffff">
@@ -525,7 +525,7 @@
               <Expression name="steps_six_digits">[STEP_COUNT] &gt; 99999</Expression>
             </Expressions>
             <Compare expression="steps_six_digits">
-              <PartText x="54" y="13" width="108" height="21" name="steps_six_digit_value">
+              <PartText x="54" y="12" width="108" height="21" name="steps_six_digit_value">
                 <Text align="START">
                   <BitmapFont family="raster_fine" size="21" color="#ffffffff">
                     <Template><![CDATA[%d]]>
@@ -536,7 +536,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="54" y="13" width="108" height="21" name="steps_padded_value">
+              <PartText x="54" y="12" width="108" height="21" name="steps_padded_value">
                 <Text align="START">
                   <BitmapFont family="raster_fine" size="21" color="#ffffffff">
                     <Template><![CDATA[%05d]]>
@@ -585,7 +585,7 @@
               </PartImage>
             </Default>
           </Condition>
-          <PartText x="54" y="13" width="72" height="21" name="battery_value">
+          <PartText x="54" y="12" width="72" height="21" name="battery_value">
             <Text align="START">
               <BitmapFont family="raster_fine" size="21" color="#ffffffff">
                 <Template><![CDATA[%d%%]]>

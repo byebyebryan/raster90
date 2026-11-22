@@ -43,3 +43,20 @@ Zeus 1.9.3 built the updated Balance ZAB with SHA-256
 `445a209903c580ee406ab4044772c89928b1cbed06240616c2d92c9d1cdea97a`.
 The asset checker verified the regenerated picker and the complete 119-PNG
 closure. The updated package awaits native capture.
+
+## Compact text registration follow-up
+
+The Wear OS compact text moved from 13 to 12 pixels below the top of each
+information band. The generated 466×466 face went from 366 mixed 3×3 blocks to
+zero. The packaged XML and picker preview were the two resource changes.
+
+The new debug APK passed assembly, lint, WFF v2 schema validation, and the
+memory gate. On both API 34 emulators, installed bytes matched the built SHA-256
+`08e807abceb2e25a4534515771e8a3def989ae8c5e52c9051c6779192af750e5`.
+The 466×466 capture confirms the new positions for unavailable weather, date,
+steps, and battery. The scaled 454×454 capture shows the complete composition.
+Both interactive captures used unavailable weather and emulator-set battery
+values. Physical-watch acceptance remains open.
+
+The captures, provenance, and prior debug APK are retained under
+`outputs/raster90/captures/2026-11-21-compact-text-grid/`.

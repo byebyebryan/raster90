@@ -273,7 +273,6 @@ class Raster90AssetGeneratorTests(unittest.TestCase):
             )
         date_text = root.find(".//PartText[@name='date_value']")
         self.assertIsNotNone(date_text)
-        self.assertEqual(date_text.attrib["y"], "13")
         self.assertEqual(date_text.find("Text").attrib["align"], "CENTER")
         self.assertIn("%s %d %s", "".join(date_text.itertext()))
         self.assertIsNone(root.find(".//PartText[@name='weather_unavailable_label']"))
@@ -327,6 +326,20 @@ class Raster90AssetGeneratorTests(unittest.TestCase):
                 if preview[y][x] == generator.OPAQUE_WHITE
             ]
             self.assertEqual(min(lit_y), row_y + generator.COMPACT_ROW_TEXT_Y, name)
+
+    def test_native_preview_uses_one_source_grid(self) -> None:
+        preview = generator._preview_pixels()
+        origin_x, origin_y = generator.ACTIVE_ORIGIN
+        pitch = generator.FINE_PITCH
+        self.assertEqual(generator.COMPACT_ROW_TEXT_Y, 12)
+        for y in range(origin_y, origin_y + generator.ACTIVE_SIZE, pitch):
+            for x in range(origin_x, origin_x + generator.ACTIVE_SIZE, pitch):
+                color = preview[y][x]
+                self.assertTrue(
+                    all(pixel == color for row in preview[y : y + pitch]
+                        for pixel in row[x : x + pitch]),
+                    f"mixed source cell at ({x}, {y})",
+                )
 
     def test_dynamic_rows_center_formatted_values_on_the_source_grid(self) -> None:
         root = ET.parse(ROOT / "watchfaces/raster90/src/main/res/raw/watchface.xml").getroot()

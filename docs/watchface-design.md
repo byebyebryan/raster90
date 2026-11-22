@@ -370,8 +370,9 @@ The packaged available-weather layout uses the following centered stack:
   in the editable watch-face configuration. The WFF provider's preferred unit
   is a data source, not the user's selected display unit: a mismatched provider
   value is converted with integer rounding before formatting.
-- Each ordinary value uses one 5×7 line vertically centered inside its existing
-  16-cell band.
+- Each ordinary value uses one 5×7 line. On Wear OS the line begins four whole
+  source cells below its band’s top, centered in the shared 15-cell drawable
+  height.
 - The Wear OS face centers each complete icon/value row from its formatted
   width. Weather uses the converted temperature's signed character count;
   battery includes its percent sign, and steps account for five or six digits.
