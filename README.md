@@ -36,8 +36,8 @@ and [icons](icons/raster90/README.md).
 |---|---|---|
 | Target | OnePlus Watch 3; Android 14 / API 34 | Original Balance; Zepp API level 307 |
 | Canvas | 466×466; also checked at scaled 454×454 | Native 480×480 |
-| Packaging | Resource-only WFF v2 | Independent static Zepp OS v3 adapter |
-| Weather | Unit setting/conversion, truthful stale/unavailable branches, one-shot motion | Native units, unavailable fallback; no stale-age or animation |
+| Packaging | Resource-only WFF v2 | Independent Zepp OS v3 adapter |
+| Weather | Unit setting/conversion, truthful stale/unavailable branches, one-shot motion | Native units and unavailable fallback. The owner confirmed one-shot rain animation on wake in the private motion preview. |
 | Rows | Centered by formatted width | Existing fixed anchors |
 
 The owner reports reliable regular use on both platforms and did not use AOD.

@@ -5,11 +5,20 @@ const test = require('node:test')
 const vm = require('node:vm')
 
 const runtimePath = path.resolve(__dirname, '../watchface/balance/index.js')
+const motionPath = path.join(path.dirname(runtimePath), 'weather-motion.js')
+const framesPath = path.join(path.dirname(runtimePath), 'weather-frames.js')
 const importLines = [
   "import * as hmUI from '@zos/ui'",
   "import { Battery, Step, Time } from '@zos/sensor'",
   "import { log } from '@zos/utils'",
+  "import { mountWeatherMotion } from './weather-motion'",
 ]
+
+function loadBinding(filename, name, context = {}) {
+  const source = fs.readFileSync(filename, 'utf8')
+  const executable = source.replace(/^import .*\n/gm, '').replace(/^export /gm, '')
+  return vm.runInNewContext(executable + '\n' + name, context, { filename })
+}
 
 function read(value) {
   if (typeof value === 'function') return value()
@@ -21,43 +30,55 @@ function loadRuntime(initial = {}) {
     time: { date: 21, month: 11, day: 0 },
     steps: 0,
     battery: 75,
+    scene: 'WATCHFACE',
+    screenStatus: 1,
     ...initial,
   }
   const widgets = []
-  const sensors = { time: [], step: [], battery: [] }
+  const sensors = { time: [], step: [], battery: [], screen: [] }
   const timers = new Map()
+  const timeouts = new Map()
   const timerHistory = []
   const warnings = []
   let nextTimerId = 1
   let watchFace = null
+  let now = 0
 
   const hmUI = {
     widget: {
       IMG: 'IMG',
+      IMG_ANIM: 'IMG_ANIM',
       IMG_TIME: 'IMG_TIME',
       IMG_LEVEL: 'IMG_LEVEL',
       TEXT_IMG: 'TEXT_IMG',
       WIDGET_DELEGATE: 'WIDGET_DELEGATE',
     },
     show_level: { ONLY_NORMAL: 1, ONAL_AOD: 2 },
-    prop: { SRC: 'src', TEXT: 'text', VISIBLE: 'visible' },
+    prop: { SRC: 'src', TEXT: 'text', VISIBLE: 'visible', ANIM_STATUS: 'anim_status' },
+    anim_status: { STOP: 'STOP' },
     data_type: { WEATHER: 'WEATHER', WEATHER_CURRENT: 'WEATHER_CURRENT', BATTERY: 'BATTERY' },
     align: { LEFT: 'LEFT' },
     createWidget(kind, properties) {
+      if (current.rejectCreate?.(kind, properties, widgets)) throw new Error('widget creation failed')
       const widget = {
         kind,
         properties: { ...properties },
         updates: [],
         setProperty(property, value) {
+          if (current.rejectUpdate?.(this, property, value)) return false
           this.properties[property] = value
           this.updates.push({ property, value })
         },
       }
-      if (kind === 'IMG' && widget.properties.visible === undefined) {
+      if (widget.properties.visible === undefined) {
         widget.properties.visible = true
       }
       widgets.push(widget)
       return widget
+    },
+    deleteWidget(widget) {
+      if (current.rejectDelete) return false
+      widget.deleted = true
     },
   }
 
@@ -95,6 +116,32 @@ function loadRuntime(initial = {}) {
     emit() { for (const callback of [...this.listeners]) callback() }
   }
 
+  class Screen {
+    constructor() {
+      this.listeners = new Set()
+      sensors.screen.push(this)
+    }
+
+    getStatus() { return read(current.screenStatus) }
+    onChange(callback) { this.listeners.add(callback) }
+    offChange(callback) { this.listeners.delete(callback) }
+    emit(status) {
+      current.screenStatus = status
+      for (const callback of [...this.listeners]) callback(status)
+    }
+  }
+
+  function moveClock(time, punctual = true) {
+    for (const [id, timer] of timeouts) {
+      if (punctual && timer.due > time) break
+      now = punctual ? timer.due : time
+      timeouts.delete(id)
+      timer.callback()
+      if (!punctual) break
+    }
+    now = time
+  }
+
   const source = fs.readFileSync(runtimePath, 'utf8')
   const executable = source
     .split(/\r?\n/)
@@ -106,6 +153,21 @@ function loadRuntime(initial = {}) {
     Battery,
     Step,
     Time,
+    mountWeatherMotion: loadBinding(motionPath, 'mountWeatherMotion', {
+      hmUI,
+      app: { SCENE_WATCHFACE: 'WATCHFACE', getScene: () => read(current.scene) },
+      sensor: current.noScreenSensor ? {} : { Screen },
+      WEATHER_FRAME_BANKS: loadBinding(framesPath, 'WEATHER_FRAME_BANKS'),
+      Date: { now: () => now },
+      setTimeout(callback, delay) {
+        if (current.rejectTimer) throw new Error('timeout unavailable')
+        const id = nextTimerId++
+        timeouts.set(id, { callback, due: now + delay })
+        assert.equal(timeouts.size, 1, 'a generation owns at most one timeout')
+        return id
+      },
+      clearTimeout(id) { timeouts.delete(id) },
+    }),
     log: {
       getLogger() {
         return {
@@ -131,7 +193,10 @@ function loadRuntime(initial = {}) {
 
   vm.runInNewContext(executable, context, { filename: runtimePath })
   assert.ok(watchFace, 'runtime registers its WatchFace lifecycle')
-  return { context, current, hmUI, sensors, timerHistory, timers, warnings, widgets, watchFace }
+  return {
+    context, current, hmUI, sensors, timerHistory, timers, warnings, widgets, watchFace,
+    moveClock, timeouts,
+  }
 }
 
 function glyphName(widget) {
@@ -256,7 +321,7 @@ test('destroy clears timers, listeners, and widget references before same-scope 
   assert.equal(runtime.context.stepText, null)
   assert.equal(runtime.context.stepUnavailableWidget, null)
   assert.equal(runtime.context.timeWidget, null)
-  assert.equal(runtime.context.weatherIcon, null)
+  assert.equal(runtime.context.weatherMotion, null)
   assert.equal(runtime.context.batteryIcon, null)
   assert.equal(runtime.context.timeSensor, null)
   assert.equal(runtime.context.stepSensor, null)
@@ -285,4 +350,192 @@ test('destroy clears timers, listeners, and widget references before same-scope 
 
   runtime.watchFace.onDestroy()
   assert.equal(runtime.timers.size, 0)
+})
+
+function loadMotion(initial) {
+  const runtime = loadRuntime(initial)
+  runtime.watchFace.build()
+  const driver = runtime.widgets.find((widget) => widget.kind === 'IMG_ANIM')
+  const delegate = runtime.widgets.find((widget) => widget.kind === 'WIDGET_DELEGATE')
+  const screen = runtime.sensors.screen[0]
+  const banks = runtime.widgets.filter((widget) => widget.properties.type === 'WEATHER')
+  return {
+    ...runtime, driver, delegate, screen, banks,
+    wake: () => driver?.properties.anim_auto_resume_call(),
+    phase: () => {
+      const visible = banks.filter((widget) => widget.properties.visible && !widget.deleted)
+      assert.equal(visible[0], banks[0], 'resting image stays behind the active frame')
+      assert.ok(visible.length <= 2, 'show at most one overlay')
+      return banks.indexOf(visible.at(-1))
+    },
+  }
+}
+
+test('weather uses the native condition for every phase at the same normal-only anchor', () => {
+  const runtime = loadMotion()
+  const { driver, banks, widgets } = runtime
+  assert.deepEqual(
+    ['anim_fps', 'anim_size', 'repeat_count', 'anim_repeat', 'display_on_restart', 'anim_status']
+      .map((key) => driver.properties[key]),
+    [4, 8, 1, false, true, 'STOP'],
+  )
+  assert.equal(banks.length, 8)
+  for (const bank of banks) {
+    assert.deepEqual(
+      ['x', 'y', 'w', 'h', 'image_length', 'show_level'].map((key) => bank.properties[key]),
+      [177, 60, 48, 48, 29, runtime.hmUI.show_level.ONLY_NORMAL],
+    )
+    assert.equal(bank.properties.image_array.length, 29)
+    assert.equal(bank.properties.image_array[25], 'images/weather-bound/25.png')
+  }
+  const backing = widgets.find((widget) => widget.properties.src === 'images/weather-bound/25.png')
+  assert.ok(widgets.indexOf(driver) < widgets.indexOf(backing))
+  assert.ok(widgets.indexOf(backing) < widgets.indexOf(banks[0]))
+  const temperature = widgets.find((widget) => widget.properties.type === 'WEATHER_CURRENT')
+  assert.equal(temperature.properties.invalid_image, 'images/text/double-minus.png')
+  const ambientWidgets = widgets.filter((widget) => widget.properties.show_level & runtime.hmUI.show_level.ONAL_AOD)
+  assert.deepEqual(ambientWidgets.map((widget) => widget.kind), ['IMG_TIME', 'IMG'])
+  assert.equal(ambientWidgets[1].properties.src, 'images/time/colon.png')
+})
+
+test('native wake plays eight phases once at four fps and restores frame zero', () => {
+  const runtime = loadMotion()
+  runtime.screen.emit(1)
+  runtime.delegate.properties.resume_call()
+  assert.equal(runtime.timeouts.size, 0)
+  runtime.wake()
+  runtime.moveClock(249)
+  assert.equal(runtime.phase(), 0)
+  for (let phase = 1; phase < 8; phase++) {
+    runtime.moveClock(phase * 250)
+    assert.equal(runtime.phase(), phase)
+  }
+  runtime.moveClock(1999)
+  assert.equal(runtime.phase(), 7)
+  runtime.moveClock(2000)
+  assert.equal(runtime.phase(), 0)
+  runtime.moveClock(5000)
+  assert.equal(runtime.timeouts.size, 0)
+  assert.equal(runtime.phase(), 0)
+})
+
+test('wake before the normal scene is confirmed once or expires', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  runtime.moveClock(100)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.screen.emit(1)
+  runtime.moveClock(349)
+  assert.equal(runtime.phase(), 0)
+  runtime.moveClock(350)
+  assert.equal(runtime.phase(), 1)
+  runtime.delegate.properties.pause_call()
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+
+  runtime.current.scene = 'AOD'
+  runtime.wake()
+  runtime.moveClock(600)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.delegate.properties.resume_call()
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('repeat wake replaces an active run and ignores the old timeout', () => {
+  const runtime = loadMotion({ noScreenSensor: true })
+  runtime.wake()
+  runtime.moveClock(300)
+  const [{ callback: oldTick }] = runtime.timeouts.values()
+  assert.equal(runtime.phase(), 1)
+  runtime.wake()
+  oldTick()
+  assert.equal(runtime.phase(), 0)
+  runtime.moveClock(550)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(2300)
+  assert.equal(runtime.phase(), 0)
+})
+
+test('screen off, AOD, late ticks, and teardown restore or fence the run', () => {
+  const runtime = loadMotion()
+  runtime.wake()
+  runtime.moveClock(250)
+  runtime.screen.emit(2)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+  assert.deepEqual(runtime.driver.updates, [{ property: 'anim_status', value: 'STOP' }])
+
+  runtime.screen.emit(1)
+  runtime.wake()
+  runtime.moveClock(500)
+  runtime.current.scene = 'AOD'
+  runtime.moveClock(750)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+
+  runtime.current.scene = 'WATCHFACE'
+  runtime.wake()
+  runtime.moveClock(1000)
+  runtime.moveClock(1500, false)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+
+  runtime.wake()
+  runtime.moveClock(1750)
+  runtime.moveClock(1250, false)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+
+  runtime.wake()
+  const [{ callback: oldTick }] = runtime.timeouts.values()
+  const [oldScreenListener] = runtime.screen.listeners
+  runtime.watchFace.onDestroy()
+  runtime.watchFace.build()
+  runtime.wake()
+  oldScreenListener(1)
+  oldTick()
+  assert.equal(runtime.screen.listeners.size, 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('optional motion failures leave a native bound static icon and temperature', () => {
+  const scenarios = [
+    { rejectCreate: (kind) => kind === 'IMG_ANIM' },
+    {
+      rejectCreate: (kind, properties, widgets) =>
+        kind === 'IMG_LEVEL' && properties.type === 'WEATHER' &&
+        widgets.filter((widget) => widget.properties.type === 'WEATHER').length === 3,
+    },
+    { rejectUpdate: (widget, property, value) => property === 'visible' && value === true },
+    { rejectTimer: true },
+  ]
+  for (const initial of scenarios) {
+    const runtime = loadMotion(initial)
+    runtime.wake()
+    runtime.moveClock(250)
+    assert.equal(runtime.phase(), 0)
+    assert.equal(runtime.timeouts.size, 0)
+    assert.equal(runtime.warnings.length, 1)
+    assert.ok(runtime.widgets.some((widget) => widget.properties.type === 'WEATHER_CURRENT'))
+  }
+})
+
+test('static weather covers an overlay that cannot be hidden or deleted', () => {
+  const runtime = loadMotion({ rejectDelete: true })
+  runtime.wake()
+  runtime.moveClock(250)
+  assert.equal(runtime.phase(), 1)
+  runtime.current.rejectUpdate = (widget, property, value) =>
+    widget === runtime.banks[1] && property === 'visible' && value === false
+  runtime.moveClock(500)
+
+  assert.equal(runtime.banks[1].properties.visible, true)
+  const [backing, replacement] = runtime.widgets.slice(-2)
+  assert.equal(backing.properties.src, 'images/weather-bound/25.png')
+  assert.deepEqual(replacement.properties.image_array, runtime.banks[0].properties.image_array)
+  runtime.wake()
+  assert.equal(runtime.timeouts.size, 0)
+  assert.equal(runtime.screen.listeners.size, 0)
+  assert.equal(runtime.warnings.length, 1)
 })

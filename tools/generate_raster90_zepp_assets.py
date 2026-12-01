@@ -45,10 +45,20 @@ from icons.raster90.family import (  # noqa: E402  (canonical icon source)
     WEATHER_NIGHT,
     ZEPP_BATTERY_COLOR_BANDS,
 )
+from icons.raster90.animation import (  # noqa: E402  (canonical motion source)
+    FRAME_COUNT as WEATHER_FRAME_COUNT,
+    WEATHER_ANIMATION_FRAMES,
+)
 
 
 RGBA = tuple[int, int, int, int]
 PixelGrid = list[list[RGBA]]
+ExpectedGeneration = tuple[
+    dict[str, bytes],
+    dict[str, bytes],
+    tuple[tuple[str, ...], ...],
+    bytes,
+]
 
 # Balance is a native 480x480 round target.  The selected Raster 90 frame is
 # still exactly 450x450 (the same fictional 150x150 grid used by WFF), now
@@ -77,6 +87,7 @@ WEATHER_SIZE = ICON_SIZE
 
 ASSET_ROOT_REL = Path("watchfaces/raster90-zepp/assets/balance.r")
 IMAGE_ROOT_REL = ASSET_ROOT_REL / "images"
+WEATHER_FRAME_MODULE_REL = Path("watchfaces/raster90-zepp/watchface/balance/weather-frames.js")
 
 TRANSPARENT: RGBA = (0, 0, 0, 0)
 OPAQUE_BLACK: RGBA = (0, 0, 0, 255)
@@ -409,6 +420,149 @@ def _family_matrix(family: str) -> Sequence[str]:
     return WEATHER_DAY[condition]
 
 
+def _base_expected_assets() -> dict[str, bytes]:
+    """Return the original static Zepp image closure byte for byte."""
+
+    assets: dict[str, bytes] = {}
+    for character, rows in RUNTIME_SECONDARY_GLYPHS.items():
+        assets[f"text/{_text_name(character)}.png"] = encode_png(_fine_pixels(rows))
+
+    for digit, rows in PRIMARY_DIGITS.items():
+        assets[f"time/{digit}.png"] = encode_png(_time_pixels(rows, PRIMARY_DIGIT_CELLS))
+    assets["time/colon.png"] = encode_png(_time_pixels(PRIMARY_COLON, PRIMARY_COLON_CELLS))
+
+    degree = _fine_pixels(RUNTIME_SECONDARY_GLYPHS["°"])
+    assets["unit/celsius.png"] = encode_png(
+        _concat_horizontal(degree, _fine_pixels(RUNTIME_SECONDARY_GLYPHS["C"]))
+    )
+    assets["unit/fahrenheit.png"] = encode_png(
+        _concat_horizontal(degree, _fine_pixels(RUNTIME_SECONDARY_GLYPHS["F"]))
+    )
+    minus = _fine_pixels(RUNTIME_SECONDARY_GLYPHS["-"])
+    assets["text/double-minus.png"] = encode_png(_concat_horizontal(minus, minus))
+
+    assets["utility/steps.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["steps"]))
+    assets["utility/battery.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["battery"]))
+    for band_name, _minimum, _maximum, color in ZEPP_BATTERY_COLOR_BANDS:
+        assets[f"utility/battery-{band_name}.png"] = encode_png(
+            _utility_pixels(SELECTED_UTILITY_ICONS["battery"], color)
+        )
+
+    for condition in range(29):
+        family = ZEPP_WEATHER_TO_FAMILY[condition]
+        matrix = _family_matrix(family)
+        assets[f"weather/{condition:02d}.png"] = encode_png(_weather_pixels(matrix))
+        assets[f"weather-bound/{condition:02d}.png"] = encode_png(
+            _weather_replacement_pixels(matrix)
+        )
+
+    preview = _resize_nearest(_preview_pixels(), PICKER_PREVIEW, PICKER_PREVIEW)
+    assets["preview.png"] = encode_png(preview)
+    return assets
+
+
+def _weather_frame_plan(
+    static_assets: Mapping[str, bytes],
+) -> tuple[tuple[tuple[str, ...], ...], dict[str, bytes]]:
+    """Build phase-major native weather banks and unique motion PNG payloads.
+
+    Existing phase-zero files are retained as the image-data source. New
+    payloads are assigned in phase order and then native condition order, so
+    aliases always resolve to the earliest usable path.
+    """
+
+    payload_paths: dict[bytes, str] = {}
+    for condition in range(29):
+        name = f"weather-bound/{condition:02d}.png"
+        try:
+            payload = static_assets[name]
+        except KeyError as error:
+            raise ValueError(f"static weather replacement is missing: {name}") from error
+        payload_paths.setdefault(payload, f"images/{name}")
+
+    banks: list[tuple[str, ...]] = []
+    motion_assets: dict[str, bytes] = {}
+    for phase in range(WEATHER_FRAME_COUNT):
+        bank: list[str] = []
+        for condition in range(29):
+            family = ZEPP_WEATHER_TO_FAMILY[condition]
+            if phase == 0:
+                bank.append(f"images/weather-bound/{condition:02d}.png")
+                continue
+            if family == "unknown":
+                bank.append("images/weather-bound/25.png")
+                continue
+            try:
+                frame = WEATHER_ANIMATION_FRAMES[family][phase]
+            except (KeyError, IndexError) as error:
+                raise ValueError(
+                    f"missing canonical weather frame for {family!r}, phase {phase}"
+                ) from error
+            payload = encode_png(_weather_replacement_pixels(frame))
+            path = payload_paths.get(payload)
+            if path is None:
+                name = f"weather-motion/{family}_{phase}.png"
+                existing = motion_assets.get(name)
+                if existing is not None and existing != payload:
+                    raise ValueError(f"weather motion asset name collision: {name}")
+                motion_assets[name] = payload
+                path = f"images/{name}"
+                payload_paths[payload] = path
+            bank.append(path)
+        banks.append(tuple(bank))
+
+    return tuple(banks), motion_assets
+
+
+def expected_weather_frame_banks() -> tuple[tuple[str, ...], ...]:
+    """Return the generated phase-major path table for all native conditions."""
+
+    static_assets = _base_expected_assets()
+    banks, _motion_assets = _weather_frame_plan(static_assets)
+    return banks
+
+
+def expected_animation_driver_assets() -> dict[str, bytes]:
+    """Return the independent, contiguous clear-day native-driver sequence."""
+
+    return {
+        f"anim/clear_day_{phase}.png": encode_png(
+            _weather_replacement_pixels(WEATHER_ANIMATION_FRAMES["clear_day"][phase])
+        )
+        for phase in range(WEATHER_FRAME_COUNT)
+    }
+
+
+def _render_weather_frame_module(banks: Sequence[Sequence[str]]) -> bytes:
+    lines = [
+        "// Generated by tools/generate_raster90_zepp_assets.py; do not edit.\n",
+        "export const WEATHER_FRAME_BANKS = [\n",
+    ]
+    for bank in banks:
+        lines.append("  [\n")
+        lines.extend(f'    "{path}",\n' for path in bank)
+        lines.append("  ],\n")
+    lines.append("];\n")
+    return "".join(lines).encode("utf-8")
+
+
+def expected_weather_frame_module() -> bytes:
+    """Render the Zepp ES module that exports the native phase path banks."""
+
+    return _render_weather_frame_module(expected_weather_frame_banks())
+
+
+def _expected_generation() -> ExpectedGeneration:
+    """Build all PNGs and the bank module from one static image render."""
+
+    images = _base_expected_assets()
+    banks, motion_assets = _weather_frame_plan(images)
+    images.update(motion_assets)
+    driver_assets = expected_animation_driver_assets()
+    module = _render_weather_frame_module(banks)
+    return images, driver_assets, banks, module
+
+
 def _preview_pixels() -> PixelGrid:
     """Render the picker preview from the same native coordinates and matrices."""
 
@@ -478,44 +632,9 @@ def _resize_nearest(source: PixelGrid, width: int, height: int) -> PixelGrid:
 
 
 def expected_assets() -> dict[str, bytes]:
-    """Return the complete deterministic ``images/`` closure."""
+    """Return the deterministic ``images/`` closure, including motion frames."""
 
-    assets: dict[str, bytes] = {}
-    for character, rows in RUNTIME_SECONDARY_GLYPHS.items():
-        assets[f"text/{_text_name(character)}.png"] = encode_png(_fine_pixels(rows))
-
-    for digit, rows in PRIMARY_DIGITS.items():
-        assets[f"time/{digit}.png"] = encode_png(_time_pixels(rows, PRIMARY_DIGIT_CELLS))
-    assets["time/colon.png"] = encode_png(_time_pixels(PRIMARY_COLON, PRIMARY_COLON_CELLS))
-
-    degree = _fine_pixels(RUNTIME_SECONDARY_GLYPHS["°"])
-    assets["unit/celsius.png"] = encode_png(
-        _concat_horizontal(degree, _fine_pixels(RUNTIME_SECONDARY_GLYPHS["C"]))
-    )
-    assets["unit/fahrenheit.png"] = encode_png(
-        _concat_horizontal(degree, _fine_pixels(RUNTIME_SECONDARY_GLYPHS["F"]))
-    )
-    minus = _fine_pixels(RUNTIME_SECONDARY_GLYPHS["-"])
-    assets["text/double-minus.png"] = encode_png(_concat_horizontal(minus, minus))
-
-    assets["utility/steps.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["steps"]))
-    assets["utility/battery.png"] = encode_png(_utility_pixels(SELECTED_UTILITY_ICONS["battery"]))
-    for band_name, _minimum, _maximum, color in ZEPP_BATTERY_COLOR_BANDS:
-        assets[f"utility/battery-{band_name}.png"] = encode_png(
-            _utility_pixels(SELECTED_UTILITY_ICONS["battery"], color)
-        )
-
-    for condition in range(29):
-        family = ZEPP_WEATHER_TO_FAMILY[condition]
-        matrix = _family_matrix(family)
-        assets[f"weather/{condition:02d}.png"] = encode_png(_weather_pixels(matrix))
-        assets[f"weather-bound/{condition:02d}.png"] = encode_png(
-            _weather_replacement_pixels(matrix)
-        )
-
-    preview = _resize_nearest(_preview_pixels(), PICKER_PREVIEW, PICKER_PREVIEW)
-    assets["preview.png"] = encode_png(preview)
-    return assets
+    return _expected_generation()[0]
 
 
 def _role_for_asset(name: str) -> str:
@@ -558,7 +677,7 @@ def _check_palette_and_size(name: str, width: int, height: int, pixels: PixelGri
         allowed = {TRANSPARENT, *PALETTE.values()}
         expected_size = (WEATHER_SIZE, WEATHER_SIZE)
         require_opaque = False
-    elif role == "weather-bound":
+    elif role in {"weather-bound", "weather-motion", "anim"}:
         allowed = {OPAQUE_BLACK, *PALETTE.values()}
         expected_size = (WEATHER_SIZE, WEATHER_SIZE)
         require_opaque = True
@@ -571,7 +690,7 @@ def _check_palette_and_size(name: str, width: int, height: int, pixels: PixelGri
             if pixel[3] not in (0, 255):
                 raise ValueError(f"{name}: alpha must be binary, got {pixel[3]}")
             if require_opaque and pixel[3] != 255:
-                raise ValueError(f"{name}: preview must be fully opaque")
+                raise ValueError(f"{name}: image must be fully opaque")
             if pixel not in allowed:
                 raise ValueError(f"{name}: disallowed palette value {pixel!r}")
 
@@ -583,55 +702,112 @@ def _check_palette_and_size(name: str, width: int, height: int, pixels: PixelGri
         )
         if any(pixel != TRANSPARENT for pixel in gutter):
             raise ValueError(f"{name}: trailing 3-pixel gutter is not transparent")
-    elif role == "weather-bound":
+    elif role in {"weather-bound", "weather-motion", "anim"}:
         gutter_start = (LAST_DRAWABLE_CELL + 1) * CELL_PITCH
         gutter = (
             [pixels[y][x] for y in range(height) for x in range(gutter_start, width)]
             + [pixels[y][x] for y in range(gutter_start, height) for x in range(width)]
         )
         if any(pixel != OPAQUE_BLACK for pixel in gutter):
-            raise ValueError(f"{name}: trailing 3-pixel replacement gutter is not opaque black")
+            raise ValueError(f"{name}: trailing 3-pixel motion gutter is not opaque black")
 
 
-def validate_expected(root: Path, expected: Mapping[str, bytes] | None = None) -> None:
-    """Verify byte closure, dimensions, palette, and source-cell gutter."""
+def validate_expected(
+    root: Path,
+    expected: Mapping[str, bytes] | None = None,
+    *,
+    generation: ExpectedGeneration | None = None,
+) -> None:
+    """Verify the PNG closure, generated JS map, and every motion tile invariant."""
 
+    if generation is None:
+        generation = _expected_generation()
+    generated_images, driver_assets, banks, expected_module = generation
     if expected is None:
-        expected = expected_assets()
-    output_dir = root.resolve() / IMAGE_ROOT_REL
-    if not output_dir.is_dir():
-        raise ValueError(f"asset directory is missing: {output_dir}")
+        expected = generated_images
+    package_root = root.resolve() / ASSET_ROOT_REL
+    if not package_root.is_dir():
+        raise ValueError(f"asset directory is missing: {package_root}")
+    expected_pngs = {f"images/{name}": data for name, data in expected.items()}
+    expected_pngs.update(driver_assets)
     actual = {
-        path.relative_to(output_dir).as_posix()
-        for path in output_dir.rglob("*.png")
+        path.relative_to(package_root).as_posix()
+        for path in package_root.rglob("*.png")
         if path.is_file()
     }
-    expected_names = set(expected)
+    expected_names = set(expected_pngs)
     missing = sorted(expected_names - actual)
     extra = sorted(actual - expected_names)
     if missing:
         raise ValueError("missing generated assets: " + ", ".join(missing))
     if extra:
         raise ValueError("unexpected PNG assets: " + ", ".join(extra))
-    for name, expected_data in sorted(expected.items()):
-        path = output_dir / name
+    expected_image_names = set(expected)
+    if len(banks) != WEATHER_FRAME_COUNT or any(len(bank) != 29 for bank in banks):
+        raise ValueError("weather-frame module must contain eight banks of 29 paths")
+    expected_phase_zero = tuple(f"images/weather-bound/{condition:02d}.png" for condition in range(29))
+    if banks[0] != expected_phase_zero:
+        raise ValueError("weather-frame phase 0 must retain the ordered static replacement paths")
+    for phase, bank in enumerate(banks):
+        for condition, image_path in enumerate(bank):
+            if not image_path.startswith("images/") or not image_path.endswith(".png"):
+                raise ValueError(f"invalid weather-frame path at phase {phase}, condition {condition}: {image_path}")
+            image_name = image_path[len("images/"):]
+            if image_name not in expected_image_names:
+                raise ValueError(f"weather-frame path does not name a generated image: {image_path}")
+            if ZEPP_WEATHER_TO_FAMILY[condition] == "unknown" and image_path != "images/weather-bound/25.png":
+                raise ValueError(f"unknown weather must remain neutral in phase {phase}")
+
+    for name, expected_data in sorted(expected_pngs.items()):
+        path = package_root / name
         actual_data = path.read_bytes()
         if actual_data != expected_data:
             raise ValueError(f"asset drift detected: {path}")
         width, height, pixels = decode_png(actual_data)
-        _check_palette_and_size(name, width, height, pixels)
+        role_name = name[len("images/"):] if name.startswith("images/") else name
+        _check_palette_and_size(role_name, width, height, pixels)
+
+    module_path = root.resolve() / WEATHER_FRAME_MODULE_REL
+    if not module_path.is_file():
+        raise ValueError(f"generated weather-frame module is missing: {module_path}")
+    if module_path.read_bytes() != expected_module:
+        raise ValueError(f"weather-frame module drift detected: {module_path}")
 
 
-def _write_expected(root: Path, expected: Mapping[str, bytes]) -> int:
-    output_dir = root.resolve() / IMAGE_ROOT_REL
-    output_dir.mkdir(parents=True, exist_ok=True)
+def _write_expected(
+    root: Path,
+    expected: Mapping[str, bytes] | None = None,
+    *,
+    generation: ExpectedGeneration | None = None,
+) -> int:
+    if generation is None:
+        generation = _expected_generation()
+    generated_images, driver_assets, _banks, module_data = generation
+    if expected is None:
+        expected = generated_images
+    resolved_root = root.resolve()
+    image_dir = resolved_root / IMAGE_ROOT_REL
+    asset_dir = resolved_root / ASSET_ROOT_REL
+    image_dir.mkdir(parents=True, exist_ok=True)
+    asset_dir.mkdir(parents=True, exist_ok=True)
     changed = 0
     for name, data in sorted(expected.items()):
-        path = output_dir / name
+        path = image_dir / name
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
             changed += 1
+    for name, data in sorted(driver_assets.items()):
+        path = asset_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists() or path.read_bytes() != data:
+            path.write_bytes(data)
+            changed += 1
+    module_path = resolved_root / WEATHER_FRAME_MODULE_REL
+    module_path.parent.mkdir(parents=True, exist_ok=True)
+    if not module_path.exists() or module_path.read_bytes() != module_data:
+        module_path.write_bytes(module_data)
+        changed += 1
     return changed
 
 
@@ -641,15 +817,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root (defaults to this checkout)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    expected = expected_assets()
+    generation = _expected_generation()
+    expected, driver_assets, _banks, _module = generation
+    png_count = len(expected) + len(driver_assets)
     try:
         if args.check:
-            validate_expected(root, expected)
-            print(f"Raster 90 Zepp assets OK: {len(expected)} PNGs")
+            validate_expected(root, expected, generation=generation)
+            print(f"Raster 90 Zepp assets OK: {png_count} PNGs and weather-frame module")
         else:
-            changed = _write_expected(root, expected)
-            validate_expected(root, expected)
-            print(f"Raster 90 Zepp assets generated: {len(expected)} PNGs ({changed} changed)")
+            changed = _write_expected(root, expected, generation=generation)
+            validate_expected(root, expected, generation=generation)
+            print(
+                f"Raster 90 Zepp assets generated: {png_count} PNGs and weather-frame module "
+                f"({changed} generated files changed)"
+            )
     except (OSError, ValueError, struct.error, zlib.error) as error:
         print(f"Raster 90 Zepp asset check failed: {error}", file=sys.stderr)
         return 1

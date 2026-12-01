@@ -75,7 +75,7 @@ create preemptively.
   `tools/generate_raster90_zepp_assets.py`; generated assets remain separate
   from Android resources.
 - Requests only step-data permission. Weather and temperature use native
-  watch-face bindings; the current checkpoint is static and debug-disabled.
+  watch-face bindings. The regular package keeps debug disabled.
 
 ### `wear-apps/<name>` (future Raster 90 module)
 
@@ -128,9 +128,9 @@ module.
   frames for the weather sequences; it consumes only promoted icon/animation
   sources, the secondary runtime subset, and the complete primary 0-9/colon
   surface.
-- `tools/generate_raster90_zepp_assets.py` adapts those canonical static font
-  and icon matrices into the exact 119-PNG Balance resource closure. It does
-  not package the WFF weather-animation frames or duplicate source art.
+- `tools/generate_raster90_zepp_assets.py` renders the Balance resource closure
+  from the canonical font, icon, and animation matrices. This includes 212
+  PNGs and a generated eight-phase native weather index map.
 - `tools/render_raster90_font_family.py` produces and checks the tracked,
   self-contained family overview and specimen sheets under
   `fonts/raster90/preview/`.

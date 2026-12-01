@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
+import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -19,6 +22,8 @@ if spec is None or spec.loader is None:
 adapter = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = adapter
 spec.loader.exec_module(adapter)
+
+LEGACY_STATIC_PNG_MANIFEST_SHA256 = "c6e01e6ff7e319c80af365bce2bdec6c00ff548f34936344656fe402cc2ee226"
 
 
 class Raster90ZeppAssetTests(unittest.TestCase):
@@ -46,8 +51,120 @@ class Raster90ZeppAssetTests(unittest.TestCase):
 
     def test_generated_closure_is_byte_exact(self) -> None:
         expected = adapter.expected_assets()
-        self.assertEqual(len(expected), 119)
+        self.assertEqual(len(expected), 204)
+        self.assertEqual(len(adapter.expected_animation_driver_assets()), 8)
+        self.assertEqual(len(expected) + len(adapter.expected_animation_driver_assets()), 212)
         adapter.validate_expected(REPO_ROOT, expected)
+
+    def test_original_119_png_manifest_remains_byte_identical(self) -> None:
+        original = adapter._base_expected_assets()
+        self.assertEqual(len(original), 119)
+        self.assertEqual(sum(map(len, original.values())), 19440)
+        manifest = b"".join(name.encode("utf-8") + b"\0" + original[name] for name in sorted(original))
+        self.assertEqual(hashlib.sha256(manifest).hexdigest(), LEGACY_STATIC_PNG_MANIFEST_SHA256)
+        for name, data in original.items():
+            self.assertEqual(
+                (REPO_ROOT / adapter.IMAGE_ROOT_REL / name).read_bytes(),
+                data,
+                name,
+            )
+
+    def test_weather_banks_reuse_static_and_prior_identical_assets(self) -> None:
+        expected = adapter.expected_assets()
+        banks = adapter.expected_weather_frame_banks()
+        self.assertEqual(len(banks), 8)
+        self.assertTrue(all(len(bank) == 29 for bank in banks))
+        self.assertEqual(
+            banks[0],
+            tuple(f"images/weather-bound/{condition:02d}.png" for condition in range(29)),
+        )
+
+        for phase, bank in enumerate(banks):
+            for condition, path in enumerate(bank):
+                self.assertTrue(path.startswith("images/"), path)
+                relative = path[len("images/"):]
+                self.assertIn(relative, expected, (phase, condition, path))
+                family = adapter.ZEPP_WEATHER_TO_FAMILY[condition]
+                if family == "unknown":
+                    self.assertEqual(path, "images/weather-bound/25.png")
+                    continue
+                canonical = adapter.WEATHER_ANIMATION_FRAMES[family][phase]
+                self.assertEqual(
+                    expected[relative],
+                    adapter.encode_png(adapter._weather_replacement_pixels(canonical)),
+                    (phase, condition, family, path),
+                )
+
+        payload_paths = {}
+        for condition in range(29):
+            payload_paths.setdefault(
+                expected[f"weather-bound/{condition:02d}.png"],
+                f"images/weather-bound/{condition:02d}.png",
+            )
+        for phase in range(1, 8):
+            for condition in range(29):
+                family = adapter.ZEPP_WEATHER_TO_FAMILY[condition]
+                if family == "unknown":
+                    continue
+                payload = adapter.encode_png(
+                    adapter._weather_replacement_pixels(
+                        adapter.WEATHER_ANIMATION_FRAMES[family][phase]
+                    )
+                )
+                expected_path = payload_paths.get(payload)
+                if expected_path is None:
+                    expected_path = f"images/weather-motion/{family}_{phase}.png"
+                    payload_paths[payload] = expected_path
+                self.assertEqual(banks[phase][condition], expected_path, (phase, condition))
+
+        motion = {name: data for name, data in expected.items() if name.startswith("weather-motion/")}
+        self.assertEqual(len(motion), 85)
+        self.assertEqual(sum(map(len, motion.values())), 15831)
+        module_path = PACKAGE_ROOT / "watchface" / "balance" / "weather-frames.js"
+        module = module_path.read_bytes()
+        self.assertEqual(module, adapter.expected_weather_frame_module())
+        flattened_paths = re.findall(rb'"(images/[^"\n]+\.png)"', module)
+        expected_paths = [path.encode("ascii") for bank in banks for path in bank]
+        self.assertEqual(flattened_paths, expected_paths)
+
+    def test_native_driver_has_all_eight_canonical_clear_day_frames(self) -> None:
+        driver = adapter.expected_animation_driver_assets()
+        self.assertEqual(
+            sorted(driver),
+            [f"anim/clear_day_{phase}.png" for phase in range(8)],
+        )
+        self.assertEqual(sum(map(len, driver.values())), 1558)
+        for phase in range(8):
+            self.assertEqual(
+                driver[f"anim/clear_day_{phase}.png"],
+                adapter.encode_png(
+                    adapter._weather_replacement_pixels(
+                        adapter.WEATHER_ANIMATION_FRAMES["clear_day"][phase]
+                    )
+                ),
+            )
+            width, height, pixels = adapter.decode_png(driver[f"anim/clear_day_{phase}.png"])
+            self.assertEqual((width, height), (48, 48))
+            self.assertTrue(all(pixel[3] == 255 for row in pixels for pixel in row))
+
+    def test_check_rejects_module_drift_and_unexpected_pngs(self) -> None:
+        expected = adapter.expected_assets()
+        generation = adapter._expected_generation()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            adapter._write_expected(root, expected, generation=generation)
+            adapter.validate_expected(root, expected, generation=generation)
+
+            module_path = root / adapter.WEATHER_FRAME_MODULE_REL
+            module_path.write_bytes(module_path.read_bytes() + b"// drift\n")
+            with self.assertRaisesRegex(ValueError, "weather-frame module drift"):
+                adapter.validate_expected(root, expected, generation=generation)
+
+            module_path.write_bytes(generation[3])
+            extra = root / adapter.ASSET_ROOT_REL / "images" / "unexpected.png"
+            extra.write_bytes(b"not a PNG")
+            with self.assertRaisesRegex(ValueError, "unexpected PNG assets"):
+                adapter.validate_expected(root, expected, generation=generation)
 
     def test_native_and_picker_dimensions(self) -> None:
         expected = adapter.expected_assets()
@@ -69,7 +186,7 @@ class Raster90ZeppAssetTests(unittest.TestCase):
                 self.assertEqual((width, height), (36, 21), relative)
             else:
                 self.assertTrue(
-                    relative.startswith(("utility/", "weather/", "weather-bound/")),
+                    relative.startswith(("utility/", "weather/", "weather-bound/", "weather-motion/")),
                     relative,
                 )
                 self.assertEqual((width, height), (48, 48), relative)
@@ -99,24 +216,24 @@ class Raster90ZeppAssetTests(unittest.TestCase):
             "watchface/balance/index",
         )
 
-    def test_runtime_is_static_and_aod_is_time_only(self) -> None:
+    def test_runtime_uses_generated_weather_manifest(self) -> None:
+        runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")
+        motion = (PACKAGE_ROOT / "watchface" / "balance" / "weather-motion.js").read_text(encoding="utf-8")
+        self.assertIn("import { mountWeatherMotion } from './weather-motion'", runtime)
+        self.assertIn("import { WEATHER_FRAME_BANKS } from './weather-frames'", motion)
+        self.assertIn("anim_path: 'anim'", motion)
+        self.assertIn("anim_prefix: 'clear_day'", motion)
+        self.assertIn("WEATHER_FRAME_BANKS.slice(1)", motion)
+
+    def test_time_glyph_geometry_and_static_colon_contract(self) -> None:
         runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")
         self.assertIn("hmUI.widget.IMG_TIME", runtime)
-        self.assertIn("hmUI.widget.IMG_LEVEL", runtime)
-        self.assertIn("hmUI.widget.TEXT_IMG", runtime)
-        self.assertIn("hmUI.show_level.ONAL_AOD", runtime)
-        self.assertIn("show_level: ONLY_NORMAL", runtime)
         self.assertIn("minute_zero: 1", runtime)
         self.assertIn("minute_startX: ORIGIN_X + 240", runtime)
         self.assertIn("minute_startY: ORIGIN_Y + 177", runtime)
         self.assertIn("minute_array: [", runtime)
         self.assertIn("image('time/colon.png')", runtime)
         self.assertNotIn("minute_follow", runtime)
-        self.assertNotIn("AnimationController", runtime)
-        self.assertNotIn("SequenceImages", runtime)
-        self.assertNotIn("STALE", runtime)
-        self.assertNotIn("stale", runtime.lower())
-        self.assertNotIn("weather/29.png", runtime)
 
     def test_runtime_sensor_lifecycle_uses_module_events_and_resume_refresh(self) -> None:
         runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")
@@ -147,11 +264,13 @@ class Raster90ZeppAssetTests(unittest.TestCase):
 
     def test_runtime_weather_uses_native_watchface_binding(self) -> None:
         runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")
-        self.assertIn("image_array: weatherAssets", runtime)
-        self.assertIn("image_length: weatherAssets.length", runtime)
-        self.assertIn("type: hmUI.data_type.WEATHER", runtime)
+        motion = (PACKAGE_ROOT / "watchface" / "balance" / "weather-motion.js").read_text(encoding="utf-8")
+        self.assertIn("weatherMotion = mountWeatherMotion", runtime)
+        self.assertIn("image_array: paths", motion)
+        self.assertIn("image_length: paths.length", motion)
+        self.assertIn("type: hmUI.data_type.WEATHER", motion)
         self.assertIn("type: hmUI.data_type.WEATHER_CURRENT", runtime)
-        self.assertIn("invalid_image: image('text/double-minus.png')", runtime)
+        self.assertIn("src: WEATHER_FRAME_BANKS[0][UNKNOWN_WEATHER_INDEX]", motion)
 
     def test_runtime_date_widths_and_steps_preserve_fixed_width_text(self) -> None:
         runtime = (PACKAGE_ROOT / "watchface" / "balance" / "index.js").read_text(encoding="utf-8")

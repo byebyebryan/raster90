@@ -3,7 +3,7 @@
 @/home/bryan/.codex/RTK.md
 
 Raster 90 is a product repository for a resource-only Wear OS watch face and
-an independent static Zepp OS port for the original Amazfit Balance. Wear OS is
+an independent Zepp OS port for the original Amazfit Balance. Wear OS is
 the design baseline. Read the relevant current docs before changing behavior.
 
 ## Where to start
@@ -56,10 +56,13 @@ Do not duplicate runbooks or maintain completed-task inventories here.
   `FIRST_FRAME`. Fresh recognized families only. Stale/unavailable/unknown/
   out-of-range/ambient states remain static. The presentation GIF loop is not
   runtime behavior.
+- The Balance motion candidate uses the same canonical eight phases at 4 fps.
+  The native animation restart triggers one normal-mode sequence. Each phase
+  follows the native condition binding. Playback restores the static icon.
 - Preserve truthful available/stale/unavailable weather. The unavailable row
   is the neutral icon plus `--`. Wear OS defaults to Celsius with an explicit
   Fahrenheit editor option and real provider-unit conversion. Zepp uses native
-  units and has no stale-age or animation contract.
+  units and has no stale-age contract.
 - Wear OS centers complete formatted information rows on whole source cells;
   icon, animation, stale marker, and value move together. Zepp retains fixed
   horizontal anchors. Keep runtime and deterministic preview geometry aligned;

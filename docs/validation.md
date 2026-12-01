@@ -9,13 +9,13 @@ evidence, separate from the dated package/capture records below.
 
 | Capability | Wear OS / OnePlus Watch 3 | Zepp OS / original Amazfit Balance |
 |---|---|---|
-| Source artwork | Shared project-owned bitmap fonts and icons | Same canonical static artwork |
+| Source artwork | Shared project-owned bitmap fonts and icons | Same canonical glyphs, icons, and weather phases |
 | Canvas / source cells | 466×466; 450×450 active frame; solid 3×3 cells | 480×480; 450×450 active frame; solid 3×3 cells |
 | Time and date | No seconds; static colon; system 12/24-hour setting | No seconds; static colon; native time binding; bounded date refresh with `--` on failure |
 | Information rows | Complete weather/steps/battery rows centered by formatted width | Existing fixed horizontal anchors |
 | Temperature | Celsius default; editor Fahrenheit override; provider-unit conversion | Native system unit; no custom override |
 | Weather availability | Fresh, stale, unavailable, unknown branches | Independent native icon and temperature bindings with configured neutral and `--` fallbacks. No stale-age semantics. |
-| Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Static; missing animation is a known gap |
+| Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Candidate uses the same eight phases at 4 fps, once on native restart, with a return to the first frame. Wake and return to rest were observed with live rain. |
 | Steps | Formatted five/six-digit boundary handling | Fixed five-digit value on a valid read, `--` on failure |
 | Battery | White icon above 25%, yellow at 11–25%, red at 0–10%. White percentage. | Original white/yellow/orange/red bands, with a white icon if the JavaScript sensor read fails. |
 | Ambient/AOD | Monochrome time only | Time-only AOD layout implemented |
@@ -30,6 +30,7 @@ and additional complications are not scheduled.
 
 | Record | What it establishes | Limits |
 |---|---|---|
+| 2026-12-01 Balance motion preview | The owner reported one rain animation on wake, matching current weather, followed by a static icon. AOD showed only the time, and waking from it played the same one-shot sequence. | Cadence was checked with mocked time. The owner chose to close the preview trial with one live condition. |
 | [2026-11-21 Wear OS battery tints](checkpoints/2026-11-21-review-fixes.md#wear-os-battery-tint-follow-up) | The 466×466 emulator rendered white at 50% and 26%, yellow at 25% and 11%, and red at 10%. The percentage stayed white. | Battery capacity was emulator-controlled. |
 | [2026-11-21 compact text registration](checkpoints/2026-11-21-review-fixes.md#compact-text-registration-follow-up) | The native preview and 466×466 emulator render place compact text on the shared 3×3 grid. The 454×454 reference renders the complete composition. | Interactive emulator captures with unavailable weather. |
 | [2026-11-21 review fixes](checkpoints/2026-11-21-review-fixes.md) | Wear OS interactive rendering on both emulator targets and time-only Dozing on the native emulator. A synthetic fixture verifies marker placement and fresh-weather playback. Balance sensor and lifecycle behavior exercised with mocks. | The weather fixture supplies synthetic inputs. The updated Balance package needs native capture and lifecycle validation. |
@@ -52,11 +53,14 @@ Those results apply to the October build.
 - Retained motion footage confirming WFF trigger, cadence, and return to rest
   beyond the sampled non-rest frame.
 - Live stale-weather behavior on the physical watch.
-- Sustained physical AOD on either watch; no wearer-use evidence yet.
+- Sustained physical AOD on either watch. The Balance preview has a brief
+  owner check of its time-only display.
 - Controlled physical battery tint transitions and battery impact.
 - Exact-package Amazfit debug-disabled capture and controlled native unavailable
   weather, 12/24-hour, and lifecycle checks. Mocked sensor and lifecycle tests
   cover the JavaScript adapter.
+- Frame timing measured on the Balance and physical playback after a live
+  condition change.
 - Explicit optical acceptance of the centering change at wrist distance and
   relevant brightness levels. Reliable routine use should inform this judgment
   rather than being discarded, but it is not a recorded decision on every edit.

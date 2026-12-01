@@ -1,8 +1,9 @@
 import * as hmUI from '@zos/ui'
 import { Battery, Step, Time } from '@zos/sensor'
 import { log } from '@zos/utils'
+import { mountWeatherMotion } from './weather-motion'
 
-/* Raster 90 static Balance face.
+/* Raster 90 Balance face.
  *
  * This uses the Zepp OS v3 module APIs intentionally: the 480px target is the
  * native Amazfit Balance canvas, while each generated image still comes from
@@ -22,7 +23,7 @@ var TIME_HEIGHT = 96
 
 var timeWidget = null
 var dateWidgets = []
-var weatherIcon = null
+var weatherMotion = null
 var stepText = null
 var stepUnavailableWidget = null
 var batteryIcon = null
@@ -45,38 +46,6 @@ var digitAssets = [
   'images/text/7.png',
   'images/text/8.png',
   'images/text/9.png',
-]
-
-var weatherAssets = [
-  'images/weather-bound/00.png',
-  'images/weather-bound/01.png',
-  'images/weather-bound/02.png',
-  'images/weather-bound/03.png',
-  'images/weather-bound/04.png',
-  'images/weather-bound/05.png',
-  'images/weather-bound/06.png',
-  'images/weather-bound/07.png',
-  'images/weather-bound/08.png',
-  'images/weather-bound/09.png',
-  'images/weather-bound/10.png',
-  'images/weather-bound/11.png',
-  'images/weather-bound/12.png',
-  'images/weather-bound/13.png',
-  'images/weather-bound/14.png',
-  'images/weather-bound/15.png',
-  'images/weather-bound/16.png',
-  'images/weather-bound/17.png',
-  'images/weather-bound/18.png',
-  'images/weather-bound/19.png',
-  'images/weather-bound/20.png',
-  'images/weather-bound/21.png',
-  'images/weather-bound/22.png',
-  'images/weather-bound/23.png',
-  'images/weather-bound/24.png',
-  'images/weather-bound/25.png',
-  'images/weather-bound/26.png',
-  'images/weather-bound/27.png',
-  'images/weather-bound/28.png',
 ]
 
 var weekdayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -222,24 +191,8 @@ function createTime() {
 
 function createWeather() {
   logger.info('native weather type: ' + hmUI.data_type.WEATHER)
-  createImage(
-    ORIGIN_X + 162,
-    ORIGIN_Y + 45,
-    ICON_SIZE,
-    ICON_SIZE,
-    image('weather/25.png'),
-    ONLY_NORMAL,
-  )
-
-  weatherIcon = hmUI.createWidget(hmUI.widget.IMG_LEVEL, {
-    x: ORIGIN_X + 162,
-    y: ORIGIN_Y + 45,
-    w: ICON_SIZE,
-    h: ICON_SIZE,
-    image_array: weatherAssets,
-    image_length: weatherAssets.length,
-    type: hmUI.data_type.WEATHER,
-    show_level: ONLY_NORMAL,
+  weatherMotion = mountWeatherMotion(ORIGIN_X + 162, ORIGIN_Y + 45, function (message) {
+    logger.warn(message)
   })
 
   hmUI.createWidget(hmUI.widget.TEXT_IMG, {
@@ -369,6 +322,10 @@ function createResumeDelegate() {
       updateDate()
       updateSteps()
       updateBattery()
+      if (weatherMotion) weatherMotion.resume()
+    },
+    pause_call: function () {
+      if (weatherMotion) weatherMotion.pause()
     },
   })
 }
@@ -428,9 +385,10 @@ function releaseSensors() {
 }
 
 function releaseWidgets() {
+  if (weatherMotion) weatherMotion.dispose()
   timeWidget = null
   dateWidgets = []
-  weatherIcon = null
+  weatherMotion = null
   stepText = null
   stepUnavailableWidget = null
   batteryIcon = null

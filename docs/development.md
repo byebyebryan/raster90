@@ -53,9 +53,9 @@ rtk python3 -B tools/generate_raster90_zepp_assets.py
 
 Each script supports `--check` for byte/closure verification without writing.
 The Wear generator owns 215 runtime/preview PNGs, including 128 weather-motion
-frames. The Zepp generator owns 119 static PNGs. Component presentations remain
-self-contained local previews alongside their source. Counts describe this
-tree; the generators enforce their expected surfaces.
+frames. The Zepp generator owns 212 PNGs and the native weather phase map.
+Component presentations remain self-contained local previews alongside their
+source. The generators enforce these resource counts.
 
 Historical study renderers under `tools/render_raster90_*study*.py` and
 `design/raster90/` retain comparisons. Some also supply shared layout constants
@@ -122,8 +122,8 @@ rtk npm exec -- zeus preview --target "Amazfit Balance"
 
 Zepp login, QR preview, simulator, and physical actions remain distinct from
 local checks. See the [package README](../watchfaces/raster90-zepp/README.md)
-for bindings/lifecycle and [Validation](validation.md) for the static port's
-limitations. The 2026-10-07 registry/audit check still found Zeus 1.9.3 as
+for bindings and lifecycle, and [Validation](validation.md) for the Balance
+preview evidence. The 2026-10-07 registry/audit check still found Zeus 1.9.3 as
 latest: zero production advisories, 48 development-tool advisories (3 low,
 13 moderate, 30 high, 2 critical). npm's fix proposal downgrades Zeus to 1.6.7.
 The CLI dependency tree builds the ZAB and is not packaged on the watch.

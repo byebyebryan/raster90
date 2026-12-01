@@ -528,9 +528,10 @@ Review every serious design on:
 
 ## Current scope and deferred ideas
 
-The selected design is implemented on Wear OS; the Amazfit adapter is static
-and keeps its existing fixed row anchors. Current platform differences and
-validation limits belong in [Validation](validation.md).
+The selected design is implemented on Wear OS. The Amazfit adapter keeps its
+fixed row anchors and uses the same canonical weather phases in the motion
+candidate. The owner confirmed playback on the Balance with live rain.
+Frame timing was verified locally. See [Validation](validation.md).
 
 - The October physical capture matches the eighth clear-night weather frame.
   Playback timing and return to rest still require a sequence.

@@ -5,8 +5,7 @@ Amazfit Balance.  It is deliberately separate from the Wear OS/WFF Gradle
 module.  The target watch was observed by the project owner at Zepp API level
 307 (firmware `3.28.8.1`), which corresponds to the v3 API family.  The
 package declares `compatible: 3.0.0`, `minVersion: 3.0.0`, and
-`target: 3.7.0`; `IMG_TIME` and `TEXT_IMG` are the lowest documented API
-surface used by this static slice.
+`target: 3.7.0` and uses Zepp OS v3 modules.
 
 The package uses the native 480x480 Balance coordinate space.  Raster 90's
 450x450 active frame remains centered at `(15,15)`, with one source cell
@@ -24,13 +23,13 @@ rtk npm run generate
 rtk npm run check
 ```
 
-The generator imports the canonical matrices from `fonts/raster90/family.py`
-and `icons/raster90/family.py`; it does not duplicate or hand-edit runtime
-art.  `generate:check` verifies the exact PNG bytes, dimensions, palette,
-transparent icon gutter, and complete `assets/balance.r/images/` closure.
+The generator imports the canonical matrices from `fonts/raster90/family.py`,
+`icons/raster90/family.py`, and `icons/raster90/animation.py`.
+`generate:check` verifies the exact PNG bytes, dimensions, palette, transparent
+icon gutter, complete asset closure, and native weather phase map.
 Zeus build output is written below the ignored `dist/` directory.
 
-## Static weather mapping
+## Native weather mapping
 
 Zepp's documented forecast indices 0–28 are represented by one generated
 transparent `weather/NN.png` tile and one opaque-black
@@ -44,14 +43,18 @@ thunderstorm (15,20), unknown (25), and clear night (28). The runtime only
 displays a condition when the native binding returns a valid 0–28 record. The
 neutral icon and `--` invalid image are configured for missing or malformed
 native data, but that fallback behavior is not verified on a Balance device.
-Stale-age semantics are intentionally outside this checkpoint.
+Weather age is unavailable through these native bindings.
+
+The motion candidate uses the canonical eight weather phases at 4 fps. The
+native animation restart starts one two-second sequence in normal mode. Each
+phase uses its own `IMG_LEVEL` with the same native condition ordering. Unknown
+weather stays neutral through all eight phases. The resting icon also covers
+missing data and remains available if the motion widgets fail.
 
 The interactive face contains time, centered date, weather plus system-unit
 temperature, steps, and battery.  Data rows are normal-mode-only; AOD exposes
 the time digits and static colon alone.  Battery state uses four static
-canonical tints and the Zepp sensor's current percentage.  Seconds, weather
-animation, custom unit overrides, and stale presentation are not included
-here.
+canonical tints and the Zepp sensor's current percentage.
 
 The face requests only `data:user.hd.step`, which allows the runtime to format
 the current step count as Raster 90's fixed five-digit value with leading
@@ -93,7 +96,9 @@ The package has `debug: false` for regular use. The
 preserves the earlier owner-provided native screenshot and its exact limits.
 The owner subsequently reported reliable use without notable issues; AOD was
 unused. Current evidence gaps and the Wear OS comparison belong in
-[Validation](../../docs/validation.md). Animation remains a known static-port
-gap, with no implementation scheduled by this documentation pass.
+[Validation](../../docs/validation.md). The owner confirmed one-shot playback
+with live rain, a return to the static icon, and the same behavior on waking
+from the preview's time-only AOD. The runtime tests cover the frame cadence.
+The preview trial closed with one live weather condition.
 
 Original artwork is [CC0](../../docs/licensing.md); project code is MIT.
