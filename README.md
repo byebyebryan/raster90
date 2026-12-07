@@ -4,7 +4,8 @@
 
 [Visuals and assets](https://dev.byebyebryan.com/raster90/) ·
 [Documentation](docs/README.md) · [Design](docs/watchface-design.md) ·
-[Validation](docs/validation.md)
+[Validation](docs/validation.md) ·
+[Amazfit Balance releases](https://github.com/byebyebryan/raster90/releases)
 
 <p align="center">
   <img src="icons/raster90/preview/icon-family-native-face-466.gif" width="466" alt="Generated Raster 90 composition with animated partly-day weather, date, time, steps, and battery">

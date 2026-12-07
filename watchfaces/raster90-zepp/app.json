@@ -5,8 +5,8 @@
     "appName": "Raster 90",
     "appType": "watchface",
     "version": {
-      "code": 1,
-      "name": "0.1.0"
+      "code": 2,
+      "name": "0.2.0"
     },
     "vender": "byebyebryan",
     "description": "Raster 90 watch face for the original Amazfit Balance",

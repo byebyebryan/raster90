@@ -45,7 +45,7 @@ neutral icon and `--` invalid image are configured for missing or malformed
 native data, but that fallback behavior is not verified on a Balance device.
 Weather age is unavailable through these native bindings.
 
-The motion candidate uses the canonical eight weather phases at 4 fps. The
+Weather motion uses the canonical eight weather phases at 4 fps. The
 native animation restart requests one two-second sequence. The resting icon
 stays up until the face confirms normal mode. If a wake is still in progress,
 the controller makes up to six checks and can then confirm the pending request
@@ -77,7 +77,7 @@ modules rather than firmware-injected legacy globals. A
 `WIDGET_DELEGATE.resume_call` refreshes the date, steps, and battery when the
 face appears or returns. Weather and temperature remain native bindings.
 Teardown removes listeners and clears timers and widget references. Debug mode
-is disabled for the test-drive build. Lifecycle and build-stage log calls
+is disabled in release packages. Lifecycle and build-stage log calls
 remain available for a future debug build.
 
 ## Tooling boundary
@@ -86,6 +86,13 @@ The package pins `@zeppos/zeus-cli` 1.9.3. The dated registry/audit result and
 the boundary between CLI dependencies and the watch runtime live in
 [Development](../../docs/development.md). Recheck that toolchain before an
 upgrade or forced fix; build dependencies are not watch runtime dependencies.
+
+## Distribution
+
+Production `.zab` packages for the original Balance are available from
+[GitHub Releases](https://github.com/byebyebryan/raster90/releases). Zepp Store
+distribution requires a matching app ID and approval through the
+[Zepp watchface submission workflow](https://docs.zepp.com/docs/distribute/watchface/).
 
 ## Physical checkpoint and open gates
 

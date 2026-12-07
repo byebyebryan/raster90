@@ -15,7 +15,7 @@ evidence, separate from the dated package/capture records below.
 | Information rows | Complete weather/steps/battery rows centered by formatted width | Existing fixed horizontal anchors |
 | Temperature | Celsius default; editor Fahrenheit override; provider-unit conversion | Native system unit; no custom override |
 | Weather availability | Fresh, stale, unavailable, unknown branches | Independent native icon and temperature bindings with configured neutral and `--` fallbacks. No stale-age semantics. |
-| Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Candidate uses the same eight phases at 4 fps, once on native restart, with a return to the first frame. Wake and return to rest were observed with live rain. |
+| Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Eight phases at 4 fps, once on native restart, with a return to the first frame. Wake and return to rest were observed with live rain. |
 | Steps | Formatted five/six-digit boundary handling | Fixed five-digit value on a valid read, `--` on failure |
 | Battery | White icon above 25%, yellow at 11–25%, red at 0–10%. White percentage. | Same tint ranges and white percentage. A failed JavaScript sensor read leaves the icon white. |
 | Ambient/AOD | Monochrome time only | Time-only AOD layout implemented |
@@ -30,6 +30,7 @@ and additional complications are not scheduled.
 
 | Record | What it establishes | Limits |
 |---|---|---|
+| Balance 0.2.0 battery tints | Runtime tests confirm white at 50% and 26%, yellow at 25% and 11%, and red at 10% and 0%. The production package contains the three tint assets. | Sensor readings were mocked. Physical transitions remain unverified. |
 | 2026-12-06 Balance wake resume | The owner confirmed that the first wake after a longer idle played again in diagnostic preview 0.1.8. An earlier build had discarded a wake request when a confirmation callback ran 6,154 ms after the request. | Owner observation on the instrumented preview. Regression tests cover suspended timers, late lifecycle callbacks, and the two-second sequence. |
 | 2026-12-01 Balance motion preview | The owner reported one rain animation on wake, matching current weather, followed by a static icon. AOD showed only the time, and waking from it played the same one-shot sequence. | Cadence was checked with mocked time. The owner chose to close the preview trial with one live condition. |
 | [2026-11-21 Wear OS battery tints](checkpoints/2026-11-21-review-fixes.md#wear-os-battery-tint-follow-up) | The 466×466 emulator rendered white at 50% and 26%, yellow at 25% and 11%, and red at 10%. The percentage stayed white. | Battery capacity was emulator-controlled. |
