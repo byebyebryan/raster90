@@ -17,7 +17,7 @@ evidence, separate from the dated package/capture records below.
 | Weather availability | Fresh, stale, unavailable, unknown branches | Independent native icon and temperature bindings with configured neutral and `--` fallbacks. No stale-age semantics. |
 | Weather motion | Eight exact frames at 4 fps; one fresh-data `ON_VISIBLE` gesture; return to first frame | Candidate uses the same eight phases at 4 fps, once on native restart, with a return to the first frame. Wake and return to rest were observed with live rain. |
 | Steps | Formatted five/six-digit boundary handling | Fixed five-digit value on a valid read, `--` on failure |
-| Battery | White icon above 25%, yellow at 11–25%, red at 0–10%. White percentage. | Original white/yellow/orange/red bands, with a white icon if the JavaScript sensor read fails. |
+| Battery | White icon above 25%, yellow at 11–25%, red at 0–10%. White percentage. | Same tint ranges and white percentage. A failed JavaScript sensor read leaves the icon white. |
 | Ambient/AOD | Monochrome time only | Time-only AOD layout implemented |
 | Packaging | Resource-only WFF v2; no application logic or required companion | Independent Zepp OS v3 package; native UI/sensor bindings |
 

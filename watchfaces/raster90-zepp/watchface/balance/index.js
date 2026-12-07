@@ -274,9 +274,8 @@ function updateSteps() {
 
 function batteryBand(value) {
   if (typeof value !== 'number' || !isFinite(value) || value < 0 || value > 100) return 'white'
-  if (value > 50) return 'white'
-  if (value > 25) return 'yellow'
-  if (value > 10) return 'orange'
+  if (value > 25) return 'white'
+  if (value > 10) return 'yellow'
   return 'red'
 }
 

@@ -260,6 +260,19 @@ test('invalid values use explicit unavailable displays without aborting build', 
   assert.equal(batteryImage(runtime), 'images/utility/battery-white.png')
 })
 
+test('battery callbacks use the Wear OS tint thresholds on Balance', () => {
+  const runtime = loadRuntime()
+  runtime.watchFace.build()
+  for (const [percent, band] of [
+    [100, 'white'], [50, 'white'], [26, 'white'],
+    [25, 'yellow'], [11, 'yellow'], [10, 'red'], [0, 'red'],
+  ]) {
+    runtime.current.battery = percent
+    runtime.sensors.battery[0].emit()
+    assert.equal(batteryImage(runtime), 'images/utility/battery-' + band + '.png', percent + '%')
+  }
+})
+
 test('throwing reads stay isolated and recover on timer and sensor callbacks', () => {
   const throws = () => { throw new Error('sensor unavailable') }
   const runtime = loadRuntime({
@@ -281,7 +294,7 @@ test('throwing reads stay isolated and recover on timer and sensor callbacks', (
   ])
 
   runtime.current.steps = throws
-  runtime.current.battery = 26
+  runtime.current.battery = 25
   const delegate = runtime.widgets.find((widget) => widget.kind === runtime.hmUI.widget.WIDGET_DELEGATE)
   assert.doesNotThrow(() => delegate.properties.resume_call())
   assert.equal(stepsValue(runtime), '--')

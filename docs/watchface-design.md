@@ -123,15 +123,16 @@ They should remain stable even if the implementation platform can do more.
 The normal base plane is strictly white on black. Information hierarchy is
 created with position, glyph scale, spacing, and density rather than color. The
 weather icon owns the tiny indexed-color plane while fresh weather is available.
-The Wear OS battery icon stays white until 25%, when yellow signals that it
+The battery icon stays white until 25%, when yellow signals that it
 is time to plan a charge. Red starts at 10%. Its percentage stays white, like
 temperature, date, time, and steps.
 
 ### Battery state tint
 
-The battery resource remains one project-owned 16×16 matrix and one packaged
-48×48 PNG. WFF v2 selects only the icon tint with mutually-exclusive range
-predicates. The percentage keeps its existing clamp and geometry.
+Both platforms use the same project-owned 16×16 battery matrix. WFF v2 tints
+one 48×48 PNG with mutually exclusive range predicates. The Balance adapter
+selects a generated PNG for the matching range. The Wear OS percentage keeps
+its existing clamp and geometry.
 
 | Battery percentage | Icon tint |
 | --- | --- |

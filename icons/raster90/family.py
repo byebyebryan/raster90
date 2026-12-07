@@ -10,9 +10,9 @@ The public aliases intentionally keep the runtime/study boundary explicit:
 ``SELECTED_UTILITY_ICONS``
     The only persistent utility tiles currently packaged (steps and battery).
 ``BATTERY_COLOR_BANDS``
-    Wear OS ranges and RGBA tints for the existing battery resource.
+    Shared ranges and RGBA tints for the battery resource.
 ``ZEPP_BATTERY_COLOR_BANDS``
-    The independent Balance adapter's four battery states.
+    Alias for the Balance asset generator.
 ``WEATHER_DAY`` / ``WEATHER_NIGHT``
     Complete condition-ID mappings for the 16 WFF weather values.
 ``UNAVAILABLE_WEATHER_ICON``
@@ -69,12 +69,7 @@ BATTERY_COLOR_BANDS: Final[tuple[BatteryColorBand, ...]] = (
     ("yellow", 10, 25, PALETTE["Y"]),
     ("red", None, 10, _BATTERY_RED),
 )
-ZEPP_BATTERY_COLOR_BANDS: Final[tuple[BatteryColorBand, ...]] = (
-    ("white", 50, None, PALETTE["W"]),
-    ("yellow", 25, 50, PALETTE["Y"]),
-    ("orange", 10, 25, (255, 133, 0, 255)),    # #FF8500 orange
-    ("red", None, 10, _BATTERY_RED),
-)
+ZEPP_BATTERY_COLOR_BANDS: Final[tuple[BatteryColorBand, ...]] = BATTERY_COLOR_BANDS
 
 # WFF weather condition IDs, in the order consumed by the declarative data
 # source.  Day/night resolution is complete even where the selected artwork

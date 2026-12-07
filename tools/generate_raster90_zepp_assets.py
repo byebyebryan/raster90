@@ -421,7 +421,7 @@ def _family_matrix(family: str) -> Sequence[str]:
 
 
 def _base_expected_assets() -> dict[str, bytes]:
-    """Return the original static Zepp image closure byte for byte."""
+    """Return the static Balance image assets."""
 
     assets: dict[str, bytes] = {}
     for character, rows in RUNTIME_SECONDARY_GLYPHS.items():
@@ -670,7 +670,8 @@ def _check_palette_and_size(name: str, width: int, height: int, pixels: PixelGri
     elif role == "utility":
         # A tinted battery is intentionally a separate static resource; this
         # keeps runtime support independent of optional color/tint APIs.
-        allowed = {TRANSPARENT, OPAQUE_WHITE, *PALETTE.values(), (255, 133, 0, 255), (255, 48, 48, 255)}
+        allowed = {TRANSPARENT}
+        allowed.update(color for _name, _minimum, _maximum, color in ZEPP_BATTERY_COLOR_BANDS)
         expected_size = (ICON_SIZE, ICON_SIZE)
         require_opaque = False
     elif role == "weather":

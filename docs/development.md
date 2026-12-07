@@ -53,7 +53,7 @@ rtk python3 -B tools/generate_raster90_zepp_assets.py
 
 Each script supports `--check` for byte/closure verification without writing.
 The Wear generator owns 215 runtime/preview PNGs, including 128 weather-motion
-frames. The Zepp generator owns 212 PNGs and the native weather phase map.
+frames. The Zepp generator owns 211 PNGs and the native weather phase map.
 Component presentations remain self-contained local previews alongside their
 source. The generators enforce these resource counts.
 

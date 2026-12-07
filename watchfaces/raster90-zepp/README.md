@@ -56,8 +56,8 @@ if the motion widgets fail.
 
 The interactive face contains time, centered date, weather plus system-unit
 temperature, steps, and battery.  Data rows are normal-mode-only; AOD exposes
-the time digits and static colon alone.  Battery state uses four static
-canonical tints and the Zepp sensor's current percentage.
+the time digits and static colon alone.  The battery icon is white above
+25%, yellow at 11–25%, and red at 0–10%. The percentage stays white.
 
 The face requests only `data:user.hd.step`, which allows the runtime to format
 the current step count as Raster 90's fixed five-digit value with leading

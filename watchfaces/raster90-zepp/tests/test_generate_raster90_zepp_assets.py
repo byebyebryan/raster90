@@ -23,7 +23,7 @@ adapter = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = adapter
 spec.loader.exec_module(adapter)
 
-LEGACY_STATIC_PNG_MANIFEST_SHA256 = "c6e01e6ff7e319c80af365bce2bdec6c00ff548f34936344656fe402cc2ee226"
+STATIC_PNG_MANIFEST_SHA256 = "c5d102812448e24825a295c7bf576f51851288f8e9f38c02815f934408feca2a"
 
 
 class Raster90ZeppAssetTests(unittest.TestCase):
@@ -51,17 +51,17 @@ class Raster90ZeppAssetTests(unittest.TestCase):
 
     def test_generated_closure_is_byte_exact(self) -> None:
         expected = adapter.expected_assets()
-        self.assertEqual(len(expected), 204)
+        self.assertEqual(len(expected), 203)
         self.assertEqual(len(adapter.expected_animation_driver_assets()), 8)
-        self.assertEqual(len(expected) + len(adapter.expected_animation_driver_assets()), 212)
+        self.assertEqual(len(expected) + len(adapter.expected_animation_driver_assets()), 211)
         adapter.validate_expected(REPO_ROOT, expected)
 
-    def test_original_119_png_manifest_remains_byte_identical(self) -> None:
+    def test_retained_static_images_remain_byte_identical(self) -> None:
         original = adapter._base_expected_assets()
-        self.assertEqual(len(original), 119)
-        self.assertEqual(sum(map(len, original.values())), 19440)
+        self.assertEqual(len(original), 118)
+        self.assertEqual(sum(map(len, original.values())), 19311)
         manifest = b"".join(name.encode("utf-8") + b"\0" + original[name] for name in sorted(original))
-        self.assertEqual(hashlib.sha256(manifest).hexdigest(), LEGACY_STATIC_PNG_MANIFEST_SHA256)
+        self.assertEqual(hashlib.sha256(manifest).hexdigest(), STATIC_PNG_MANIFEST_SHA256)
         for name, data in original.items():
             self.assertEqual(
                 (REPO_ROOT / adapter.IMAGE_ROOT_REL / name).read_bytes(),

@@ -49,8 +49,8 @@ Do not duplicate runbooks or maintain completed-task inventories here.
   Keep the authored `four-toe-vertical` footprints and selected weather family.
   Pixelarticons is research only, never a dependency or traced source.
 - Weather owns the indexed-color plane (at most four visible entries per
-  frame). Text and steps are white. The Wear OS battery icon is white above
-  25%, yellow at 11–25%, and red at 0–10%. Balance keeps four tint bands.
+  frame). Text and steps are white. On both platforms the battery icon is
+  white above 25%, yellow at 11–25%, and red at 0–10%.
   Ambient hides all non-time fields.
 - WFF weather motion is eight frames at 4 fps, once on `ON_VISIBLE`, restoring
   `FIRST_FRAME`. Fresh recognized families only. Stale/unavailable/unknown/

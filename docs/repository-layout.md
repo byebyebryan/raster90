@@ -113,7 +113,7 @@ module.
 - `icons/raster90/family.py` is the authoritative source for the selected
   weather, steps, and battery art: stable 16×16 storage matrices with a 15×15
   drawable field centered on cell `(7,7)` and a mandatory trailing empty
-  row/column; separate Wear OS and Balance battery bands; complete day/night
+  row/column; shared battery tint bands; complete day/night
   WFF condition maps; the exact palette; neutral
   unavailable icon, and stale marker. `design/raster90/icon_resolution_studies.py`
   retains calendar,
@@ -129,7 +129,7 @@ module.
   sources, the secondary runtime subset, and the complete primary 0-9/colon
   surface.
 - `tools/generate_raster90_zepp_assets.py` renders the Balance resource closure
-  from the canonical font, icon, and animation matrices. This includes 212
+  from the canonical font, icon, and animation matrices. This includes 211
   PNGs and a generated eight-phase native weather index map.
 - `tools/render_raster90_font_family.py` produces and checks the tracked,
   self-contained family overview and specimen sheets under
