@@ -30,6 +30,7 @@ and additional complications are not scheduled.
 
 | Record | What it establishes | Limits |
 |---|---|---|
+| 2026-12-06 Balance wake resume | The owner confirmed that the first wake after a longer idle played again in diagnostic preview 0.1.8. An earlier build had discarded a wake request when a confirmation callback ran 6,154 ms after the request. | Owner observation on the instrumented preview. Regression tests cover suspended timers, late lifecycle callbacks, and the two-second sequence. |
 | 2026-12-01 Balance motion preview | The owner reported one rain animation on wake, matching current weather, followed by a static icon. AOD showed only the time, and waking from it played the same one-shot sequence. | Cadence was checked with mocked time. The owner chose to close the preview trial with one live condition. |
 | [2026-11-21 Wear OS battery tints](checkpoints/2026-11-21-review-fixes.md#wear-os-battery-tint-follow-up) | The 466×466 emulator rendered white at 50% and 26%, yellow at 25% and 11%, and red at 10%. The percentage stayed white. | Battery capacity was emulator-controlled. |
 | [2026-11-21 compact text registration](checkpoints/2026-11-21-review-fixes.md#compact-text-registration-follow-up) | The native preview and 466×466 emulator render place compact text on the shared 3×3 grid. The 454×454 reference renders the complete composition. | Interactive emulator captures with unavailable weather. |
@@ -59,8 +60,8 @@ Those results apply to the October build.
 - Exact-package Amazfit debug-disabled capture and controlled native unavailable
   weather, 12/24-hour, and lifecycle checks. Mocked sensor and lifecycle tests
   cover the JavaScript adapter.
-- Frame timing measured on the Balance and physical playback after a live
-  condition change.
+- Frame timing measured on the Balance and physical playback across a live
+  condition change within the same installed build.
 - Explicit optical acceptance of the centering change at wrist distance and
   relevant brightness levels. Reliable routine use should inform this judgment
   rather than being discarded, but it is not a recorded decision on every edit.

@@ -46,10 +46,13 @@ native data, but that fallback behavior is not verified on a Balance device.
 Weather age is unavailable through these native bindings.
 
 The motion candidate uses the canonical eight weather phases at 4 fps. The
-native animation restart starts one two-second sequence in normal mode. Each
-phase uses its own `IMG_LEVEL` with the same native condition ordering. Unknown
-weather stays neutral through all eight phases. The resting icon also covers
-missing data and remains available if the motion widgets fail.
+native animation restart requests one two-second sequence. The resting icon
+stays up until the face confirms normal mode. If a wake is still in progress,
+the controller makes up to six checks and can then confirm the pending request
+on a screen or resume event. Each phase uses its own `IMG_LEVEL` with the
+same native condition ordering. Unknown weather stays neutral through all
+eight phases. The resting icon also covers missing data and remains available
+if the motion widgets fail.
 
 The interactive face contains time, centered date, weather plus system-unit
 temperature, steps, and battery.  Data rows are normal-mode-only; AOD exposes

@@ -125,8 +125,8 @@ function loadRuntime(initial = {}) {
     getStatus() { return read(current.screenStatus) }
     onChange(callback) { this.listeners.add(callback) }
     offChange(callback) { this.listeners.delete(callback) }
-    emit(status) {
-      current.screenStatus = status
+    emit(status, liveStatus = status) {
+      current.screenStatus = liveStatus
       for (const callback of [...this.listeners]) callback(status)
     }
   }
@@ -195,7 +195,7 @@ function loadRuntime(initial = {}) {
   assert.ok(watchFace, 'runtime registers its WatchFace lifecycle')
   return {
     context, current, hmUI, sensors, timerHistory, timers, warnings, widgets, watchFace,
-    moveClock, timeouts,
+    moveClock, timeouts, jumpClock(time) { now = time },
   }
 }
 
@@ -419,10 +419,64 @@ test('native wake plays eight phases once at four fps and restores frame zero', 
   assert.equal(runtime.phase(), 0)
 })
 
-test('wake before the normal scene is confirmed once or expires', () => {
+test('a delayed screen-off notification cannot cancel an already awake run', () => {
+  const runtime = loadMotion()
+  runtime.wake()
+  runtime.moveClock(100)
+  runtime.screen.emit(2, 1)
+  runtime.current.screenStatus = undefined
+
+  runtime.moveClock(250)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(1750)
+  assert.equal(runtime.phase(), 7)
+  runtime.moveClock(2000)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.driver.updates.length, 0)
+})
+
+test('a late navigation pause leaves a newly awake face at its scheduled first frame', () => {
+  const runtime = loadMotion()
+  runtime.wake()
+  runtime.moveClock(100)
+  runtime.delegate.properties.pause_call()
+  runtime.moveClock(250)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(2000)
+  assert.equal(runtime.phase(), 0)
+})
+
+test('navigation during the resting frame has to pass the normal scene check', () => {
+  const runtime = loadMotion()
+  runtime.wake()
+  runtime.delegate.properties.pause_call()
+  runtime.current.scene = 'APP'
+  runtime.moveClock(250)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.delegate.properties.resume_call()
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('a native wake supersedes a long-delayed confirmation timer after suspension', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  const [{ callback: delayedConfirmation }] = runtime.timeouts.values()
+  runtime.jumpClock(5000)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.current.screenStatus = 1
+  runtime.wake()
+  delayedConfirmation()
+  runtime.moveClock(5250)
+  assert.equal(runtime.phase(), 1)
+})
+
+test('wake confirmation starts once and waits for an event after its polls', () => {
   const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
   runtime.wake()
   runtime.moveClock(100)
+  runtime.delegate.properties.pause_call()
   runtime.current.scene = 'WATCHFACE'
   runtime.screen.emit(1)
   runtime.moveClock(349)
@@ -435,9 +489,73 @@ test('wake before the normal scene is confirmed once or expires', () => {
 
   runtime.current.scene = 'AOD'
   runtime.wake()
-  runtime.moveClock(600)
+  runtime.moveClock(1851)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
   runtime.current.scene = 'WATCHFACE'
   runtime.delegate.properties.resume_call()
+  runtime.moveClock(2101)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(3851)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('the first confirmation resumes after 6154 ms of timer suspension', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  runtime.moveClock(6154, false)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 1)
+
+  runtime.current.scene = 'WATCHFACE'
+  runtime.current.screenStatus = 1
+  runtime.moveClock(6653)
+  assert.equal(runtime.phase(), 0)
+  runtime.moveClock(6654)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(8404)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('screen off cancels a pending native wake after the polls stop', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  runtime.moveClock(1500)
+  assert.equal(runtime.timeouts.size, 0)
+  runtime.screen.emit(2)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.screen.emit(1)
+  runtime.delegate.properties.resume_call()
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('a cold wake can wait for the face to become normal without a second notification', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  runtime.moveClock(700)
+  assert.equal(runtime.phase(), 0)
+  runtime.current.scene = 'WATCHFACE'
+  runtime.current.screenStatus = 1
+  runtime.moveClock(999)
+  assert.equal(runtime.phase(), 0)
+  runtime.moveClock(1000)
+  assert.equal(runtime.phase(), 1)
+  runtime.moveClock(2750)
+  assert.equal(runtime.phase(), 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('a replaced confirmation callback cannot clear the scheduled frame timer', () => {
+  const runtime = loadMotion({ scene: 'AOD', screenStatus: 2 })
+  runtime.wake()
+  const [{ callback: oldConfirmation }] = runtime.timeouts.values()
+  runtime.current.scene = 'WATCHFACE'
+  runtime.screen.emit(1)
+  oldConfirmation()
+  runtime.screen.emit(2)
   assert.equal(runtime.phase(), 0)
   assert.equal(runtime.timeouts.size, 0)
 })
@@ -496,6 +614,31 @@ test('screen off, AOD, late ticks, and teardown restore or fence the run', () =>
   oldScreenListener(1)
   oldTick()
   assert.equal(runtime.screen.listeners.size, 0)
+  assert.equal(runtime.timeouts.size, 0)
+})
+
+test('an old navigation delegate cannot interrupt a rebuilt face', () => {
+  const runtime = loadMotion()
+  const earlierWidgetCount = runtime.widgets.length
+  runtime.watchFace.onDestroy()
+  runtime.watchFace.build()
+
+  const newWidgets = runtime.widgets.slice(earlierWidgetCount)
+  const driver = newWidgets.find((widget) => widget.kind === 'IMG_ANIM')
+  const [, firstMovingFrame] = newWidgets.filter((widget) => widget.properties.type === 'WEATHER')
+  const date = runtime.context.dateWidgets[0]
+  const dateUpdates = date.updates.length
+  driver.properties.anim_auto_resume_call()
+  runtime.moveClock(250)
+  assert.equal(firstMovingFrame.properties.visible, true)
+
+  runtime.delegate.properties.pause_call()
+  assert.equal(firstMovingFrame.properties.visible, true)
+  assert.equal(runtime.timeouts.size, 1)
+  runtime.delegate.properties.resume_call()
+  assert.equal(date.updates.length, dateUpdates)
+  runtime.moveClock(2000)
+  assert.equal(firstMovingFrame.properties.visible, false)
   assert.equal(runtime.timeouts.size, 0)
 })
 

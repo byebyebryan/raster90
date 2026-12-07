@@ -317,15 +317,17 @@ function createBattery() {
 }
 
 function createResumeDelegate() {
+  var motion = weatherMotion
   resumeDelegate = hmUI.createWidget(hmUI.widget.WIDGET_DELEGATE, {
     resume_call: function () {
+      if (motion !== weatherMotion) return
       updateDate()
       updateSteps()
       updateBattery()
-      if (weatherMotion) weatherMotion.resume()
+      if (motion) motion.resume()
     },
     pause_call: function () {
-      if (weatherMotion) weatherMotion.pause()
+      if (motion && motion === weatherMotion) motion.pause()
     },
   })
 }

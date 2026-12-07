@@ -7,7 +7,7 @@ var TILE_SIZE = 48
 var FRAME_RATE = 4
 var FRAME_MS = 1000 / FRAME_RATE
 var DURATION_MS = WEATHER_FRAME_BANKS.length * FRAME_MS
-var WAKE_CONFIRM_MS = FRAME_MS
+var WAKE_CONFIRM_POLLS = 6
 var ONLY_NORMAL = hmUI.show_level.ONLY_NORMAL
 var UNKNOWN_WEATHER_INDEX = 25
 var SCREEN_ON = 1
@@ -149,11 +149,12 @@ export function mountWeatherMotion(x, y, warn) {
   function schedule(active, callback, delay) {
     clearTimer()
     try {
-      timer = setTimeout(function () {
-        if (run !== active) return
+      var scheduled = setTimeout(function () {
+        if (run !== active || timer !== scheduled) return
         timer = null
         callback(active)
       }, Math.max(1, delay))
+      timer = scheduled
     } catch (error) {
       fail(error)
     }
@@ -184,25 +185,27 @@ export function mountWeatherMotion(x, y, warn) {
 
   function confirmWake(active) {
     if (!active || active.started !== null) return
-    var now = Date.now()
-    var delay = now - active.requested
-    if (delay < 0 || delay > WAKE_CONFIRM_MS) {
-      settle()
-    } else if (isNormal()) {
-      active.started = now
+    if (isNormal()) {
+      active.started = Date.now()
       schedule(active, advance, FRAME_MS)
-    } else if (delay === WAKE_CONFIRM_MS) {
-      settle()
-    } else {
-      schedule(active, confirmWake, WAKE_CONFIRM_MS - delay)
+    } else if (timer === null && active.pollsLeft > 0) {
+      // Zepp can suspend timers while asleep. After a bounded number of polls,
+      // let a screen or resume event confirm this native wake.
+      active.pollsLeft -= 1
+      schedule(active, confirmWake, FRAME_MS)
     }
   }
 
   function onNativeWake() {
-    if (!armed || (run && run.started === null)) return
+    if (!armed) return
+    var now = Date.now()
+    if (run && run.started === null) {
+      var waiting = now - run.requested
+      if (waiting >= 0 && waiting < FRAME_MS) return
+    }
     settle()
     if (!armed) return
-    run = { requested: Date.now(), started: null, elapsed: 0 }
+    run = { requested: now, started: null, elapsed: 0, pollsLeft: WAKE_CONFIRM_POLLS }
     confirmWake(run)
   }
 
@@ -224,7 +227,11 @@ export function mountWeatherMotion(x, y, warn) {
       if (typeof screen.onChange !== 'function') return
       screenListener = function (status) {
         if (!armed) return
-        screenStatus = status === SCREEN_ON || status === SCREEN_OFF ? status : currentScreenStatus()
+        if (status === SCREEN_ON || status === SCREEN_OFF) screenStatus = status
+        // A queued off event can arrive once the screen is already awake.
+        var latest = currentScreenStatus()
+        if (latest === SCREEN_OFF && status === SCREEN_ON) return
+        screenStatus = latest
         if (screenStatus === SCREEN_OFF) pause()
         else if (screenStatus === SCREEN_ON) confirmWake(run)
       }
@@ -275,7 +282,12 @@ export function mountWeatherMotion(x, y, warn) {
     resume: function () {
       confirmWake(run)
     },
-    pause: pause,
+    pause: function () {
+      // A late navigation callback can arrive during startup. The resting
+      // tile stays visible until the timer confirms the watch face is active.
+      if (run && visible === 0 && (run.started === null || isNormal())) return
+      pause()
+    },
     dispose: function () {
       armed = false
       forgetRun()
