@@ -88,7 +88,13 @@ def expected_outputs(root: Path = ROOT) -> dict[str, bytes]:
     if template.count("<!-- CATALOG -->") != 1:
         raise ValueError("site template must contain one catalog insertion point")
     output = {"index.html": template.replace("<!-- CATALOG -->", f'<script type="application/json" id="catalog">{json_text}</script>').encode(), ".nojekyll": b""}
-    for name in ("site.css", "app.js"):
+    output["sitemap.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '  <url><loc>https://dev.byebyebryan.com/raster90/</loc></url>\n'
+        '</urlset>\n'
+    ).encode()
+    for name in ("site.css", "app.js", "counts.js"):
         output[name] = (root / "site" / name).read_bytes()
         digest = hashlib.sha256(output[name]).hexdigest()[:12]
         output["index.html"] = output["index.html"].replace(f'"{name}"'.encode(), f'"{name}?v={digest}"'.encode())

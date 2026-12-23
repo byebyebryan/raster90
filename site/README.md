@@ -5,7 +5,7 @@ Public site: <https://dev.byebyebryan.com/raster90/>.
 The static guide presents design, typography, icons, source-cell motion, and
 dated runtime examples. `tools/build_asset_site.py` reads the canonical font,
 icon, and animation modules and verifies `docs/media/manifest.json`. It emits
-only a curated 14-file site under ignored `outputs/raster90/site/`.
+only a curated 16-file site under ignored `outputs/raster90/site/`.
 Python builds the site; Node dependencies are browser-test tooling.
 
 ## Local build and inspection
@@ -72,3 +72,12 @@ Art exports are CC0; code is MIT. Capture bytes remain unchanged with dated
 limits and hashes; see [Licensing](../docs/licensing.md) and
 [Validation](../docs/validation.md). Generated composition fixtures are labeled
 separately from device captures.
+
+## Discovery and counts
+
+The canonical guide and its single-entry sitemap share the same production
+URL. The social card uses the original 466 px composition. The portfolio
+maintains the domain-wide robots file. The production guide only counts
+page loads, Source clicks and Balance releases clicks. Its fixed counters
+omit identifiers, cookies, URLs, referrers and text samples. GPC, DNT,
+embeds and previews disable them. Animations and tab changes never count.

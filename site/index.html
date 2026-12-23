@@ -4,9 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Raster 90's original bitmap type, pixel icons, restrained weather motion, and fictional 150×150 watch display.">
-  <title>Raster 90 · Visuals</title>
+  <title>Raster 90 · Pixel watch face design and motion</title>
+  <link rel="canonical" href="https://dev.byebyebryan.com/raster90/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Raster 90">
+  <meta property="og:title" content="Raster 90 · A watch built from cells">
+  <meta property="og:description" content="Explore the bitmap type, icons and weather animations behind a 150×150 pixel watch face for Wear OS and the original Amazfit Balance.">
+  <meta property="og:url" content="https://dev.byebyebryan.com/raster90/">
+  <meta property="og:image" content="https://dev.byebyebryan.com/raster90/previews/composition-466.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="466">
+  <meta property="og:image:height" content="466">
+  <meta property="og:image:alt" content="Raster 90 watch face with bitmap digits, weather, steps and battery.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="https://dev.byebyebryan.com/raster90/previews/composition-466.png">
+  <meta name="twitter:image:alt" content="Raster 90 watch face with bitmap digits, weather, steps and battery.">
   <link rel="stylesheet" href="site.css">
   <script defer src="app.js"></script>
+  <script defer src="counts.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -14,7 +29,7 @@
     <a class="brand" href="#design">RASTER<span>/</span>90</a>
     <div class="masthead-links">
       <a href="https://github.com/byebyebryan/raster90/tree/main/docs">Docs ↗</a>
-      <a href="https://github.com/byebyebryan/raster90">Source ↗</a>
+      <a data-count="raster-github" href="https://github.com/byebyebryan/raster90">Source ↗</a>
     </div>
   </header>
   <main id="main">
@@ -64,7 +79,8 @@
         <article><h3>Motion with an ending</h3><p>Fresh weather gets one short gesture on Wear OS, then returns to its resting frame.</p></article>
       </div>
       <p class="note">Wear OS is the baseline. The Amazfit Balance preview uses the same weather frames for one-shot wake animation. Balance uses native temperature units and has no stale-age indicator.
-        <a href="https://github.com/byebyebryan/raster90/blob/main/docs/validation.md">Platform comparison and evidence ↗</a></p>
+        <a href="https://github.com/byebyebryan/raster90/blob/main/docs/validation.md">Platform comparison and evidence ↗</a>
+        · <a data-count="raster-install" href="https://github.com/byebyebryan/raster90/releases">Balance releases ↗</a></p>
     </section>
     <section id="panel-type" role="tabpanel" aria-labelledby="tab-type" hidden>
       <div class="section-heading"><h2>Bitmap type.</h2><p>A reviewed time cut and a compact 5 × 7 vocabulary, with retained comparison cuts.</p></div>
